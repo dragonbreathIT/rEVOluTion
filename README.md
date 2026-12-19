@@ -144,7 +144,8 @@ data = recall_list("CA")
 
 ## Credits
 
-Built by Isaiah Tucker with Claude (Anthropic).
+Built by Isaiah Tucker
+Development of rEVOluTIon assisted with Artificial Intelligence.
 
 ## License
 
