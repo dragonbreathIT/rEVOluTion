@@ -27,4 +27,4 @@ If you discover a security-related issue with the exploit chain, please report i
 
 ## Report & Request Processing
 
-**Requests typically take anywhere from 1 day to a week to process**. If I decide a feature won't work well for the program, I'll let you know why and provide alternative ideas that still are centered around what you're aiming for.
+Please allow 1 to 7 days for review. If I decide not to implement a requested feature, I'll follow up with the reasoning behind the decision and share ideas on how you might still accomplish your core goal.
