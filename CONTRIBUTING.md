@@ -19,7 +19,7 @@ At this time, code contributions are **not accepted**. rEVOluTion is in active e
 
 ## Writing Programs
 
-Want to write your own programs for rEVOluTion? See the **Writing Programs** section in the README. Programs are discovered automatically so just follow the naming convention and include a `CODE` attribute.
+Want to write your own programs for rEVOluTion? See the (**Writing Programs**)[https://github.com/dragonbreathIT/rEVOluTion/blob/main/README.md#writing-programs-for-revolution] section in the README. Programs are discovered automatically so just follow the naming convention and include a `CODE` attribute.
 
 ## Security
 
