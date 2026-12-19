@@ -236,16 +236,6 @@ BX R1                ; jump (LR preserved)
 - **NES PPU with scrolling** — Full background rendering with nametable scrolling
 - **Playable Super Mario Bros.** — The end goal
 
-## Timeline
-
-- **Memoryview UAF → ARW**: First session
-- **LCDC UPBASE discovery**: Proved framebuffer writes are MPC-blocked, then discovered UPBASE is writable — the display breakthrough
-- **Direct pixel rendering**: Solid red screen, then animated Mario sprite
-- **Real NES tile rendering**: SMB1 CHR ROM tiles decoded and displayed via UPBASE
-- **Persistent storage**: `store_list` / `recall_list` confirmed working; file I/O confirmed broken
-- **ev0c → rEVOluTion**: Renamed
-- **Native 6502 core**: Cross-compiled C → Thumb-2, 2,800 bytes, all official opcodes
-
 ## Credits
 
 Built by Isaiah Tucker ([@dragonbreathIT](https://github.com/dragonbreathIT)) with Claude (Anthropic).
