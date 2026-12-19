@@ -1,2 +1,1 @@
-# rEVOluTIon
-The first public jailbreak for the TI-84 Evo that allows users to run native ARM machine code like C, C++. Rust, ASM Assembly, etc.
+rEVOluTion achieves native ARM Cortex-M33 code execution on the TI-84 Evo through a pure-Python exploit chain: memoryview UAF → arbitrary SRAM read/write → type-pointer confusion → Thumb-2 execution. It also provides direct pixel-level display control via LCDC UPBASE redirection. No hardware modification required.
