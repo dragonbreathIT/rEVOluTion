@@ -4,7 +4,7 @@
 
 > *"Some humans make technology. Others use it. Others make it their own."*
 
-rEVOluTion achieves native ARM Cortex-M33 code execution on the TI-84 Evo through a pure-Python exploit chain. No hardware modification, no USB exploits, no bootloader patches — just a Python program run from the calculator's normal program menu.
+rEVOluTion achieves native ARM Cortex-M33 code execution on the TI-84 Evo through a pure-Python exploit chain. It doesn't use hardware modification, USB exploits, or bootloader patches. It's just a Python program run from the calculator's normal program menu.
 
 ## What it does
 
@@ -97,11 +97,11 @@ A `try/finally` block always restores the original UPBASE on exit, preventing a 
 
 ## Usage
 
-1. Transfer `A.py` to the calculator via TI Connect
+1. Transfer `A.py` to the calculator via TI Connect Evo (https://connectevo.ti.com/ticevo/en/)
 2. On the calculator: `[prgm]` → `Python App` → `A` → `[enter]`
 3. rEVOluTion boots, runs the exploit, and shows the program menu
 4. Select a program and press Enter to launch
-5. Press `[clear]` to exit
+5. Press `[clear]` to exit (occasionally may require 2 clear presses when exiting framebuffer or other programs).
 
 ### Writing programs for rEVOluTion
 
