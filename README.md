@@ -98,7 +98,7 @@ A `try/finally` block always restores the original UPBASE on exit, preventing a 
 ## Usage
 
 1. Transfer `A.py` to the calculator via TI Connect
-2. On the calculator: `[prgm]` → select `A` → `[enter]` → `[enter]`
+2. On the calculator: `[prgm]` → `Python App` → `A` → `[enter]`
 3. rEVOluTion boots, runs the exploit, and shows the program menu
 4. Select a program and press Enter to launch
 5. Press `[clear]` to exit
@@ -144,8 +144,7 @@ data = recall_list("CA")
 
 ## Credits
 
-Built by Isaiah Tucker (dragonbreathIT)
-Development of rEVOluTIon was assisted with Artificial Intelligence.
+Built by Isaiah Tucker with Claude (Anthropic).
 
 ## License
 
