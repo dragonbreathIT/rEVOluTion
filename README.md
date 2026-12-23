@@ -29,7 +29,7 @@ that any program can use.
 ## Install
 
 1. Download **rEVOluTion.zip** (link above) and extract it.
-2. Transfer **both `A.py` and `_R.py`** with **TI Connect Evo** (https://connectevo.ti.com/ticevo/en/). Put them in Archive.
+2. Transfer **both `A.py` and `RV.py`** with **TI Connect Evo** (https://connectevo.ti.com/ticevo/en/). Put them in Archive.
 3. On the calc: **[prgm] → Python App → A → [enter]**.
 4. rEVOluTion boots, runs the exploit, and opens the program menu.
 5. Press **[clear]** to exit (framebuffer programs may need two presses).
@@ -47,16 +47,16 @@ The menu lists every program in the calc's Archive. Select one and press
 
 ## Write your own
 
-Programs use `_R` (the rEViVE runtime) for jailbreak access. You can run standalone or through the launcher menu:
+Programs use `RV` (the rEViVE runtime) for jailbreak access. You can run standalone or through the launcher menu:
 
 ### Standalone (recommended for new programs)
 
 ```python
-import _R
+import RV
 from ti_draw import clear, draw_text, set_color
 from ti_system import wait_key
 
-if not _R.boot():
+if not RV.boot():
     clear(); set_color(200,0,0); draw_text(10,80,"Boot failed"); wait_key()
 else:
     clear(); set_color(0,0,0)
@@ -75,10 +75,10 @@ NAME = "My Program"
 CODE = bytearray([0x55, 0x20, 0x70, 0x47])   # leave as-is
 
 def DRAW():
-    import _R
+    import RV
     from ti_draw import clear, draw_text
     from ti_system import wait_key
-    if not _R.boot(): return
+    if not RV.boot(): return
     clear()
     draw_text(10, 50, "Hello from rEVOluTion!")
     wait_key()
