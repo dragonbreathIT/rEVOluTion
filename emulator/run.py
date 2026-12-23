@@ -144,15 +144,28 @@ def stub_A_module():
         _gc.disable()
     stub.safe_gc = _safe_gc
 
-    # Framebuffer — render the bytearray as RGB565 to the pygame window
-    _fb_state = {"active": False, "original": None}
+    # Framebuffer — shared state accessible by both A stubs and ti_system hooks
+    _fb_state = {"active": False, "fb": None}
 
-    def _render_fb(fb):
-        """Render RGB565 column-major framebuffer to pygame."""
+    def _render_fb():
+        """Render active RGB565 column-major framebuffer to pygame."""
+        fb = _fb_state.get("fb")
+        if fb is None:
+            return
         import pygame
         import ti_draw
         s = ti_draw._get_surface()
         W = len(fb) // 480
+        # Center the buffer like the real calculator does
+        x_offset = (SCREEN_W - W) // 2 if W < SCREEN_W else 0
+        # Clear areas outside the buffer
+        if x_offset > 0:
+            for x in range(x_offset):
+                for y in range(SCREEN_H):
+                    s.set_at((x, y), (0, 0, 0))
+            for x in range(x_offset + W, SCREEN_W):
+                for y in range(SCREEN_H):
+                    s.set_at((x, y), (0, 0, 0))
         for x in range(min(W, SCREEN_W)):
             for y in range(SCREEN_H):
                 o = x * 480 + y * 2
@@ -163,26 +176,18 @@ def stub_A_module():
                     r = ((rgb565 >> 11) & 0x1F) * 255 // 31
                     g = ((rgb565 >> 5) & 0x3F) * 255 // 63
                     b = (rgb565 & 0x1F) * 255 // 31
-                    s.set_at((x, y), (r, g, b))
+                    s.set_at((x_offset + x, y), (r, g, b))
         ti_draw._update()
+    # Expose render function so ti_system can call it
+    _fb_state["render"] = _render_fb
 
     def _fb_start(fb):
-        """Start framebuffer mode. Renders fb and hooks get_key/sleep to re-render."""
+        """Start framebuffer mode. Hooks sleep and get_key to re-render."""
         log.info("A.fb_start() — %d byte framebuffer (%d columns)",
                  len(fb), len(fb) // 480)
         _fb_state["active"] = True
         _fb_state["fb"] = fb
-        _render_fb(fb)
-
-        # Hook time.sleep to re-render the fb each frame (games update fb then sleep)
-        import time as _time
-        _fb_state["real_sleep"] = _time.sleep
-        def _fb_sleep(secs):
-            _fb_state["real_sleep"](secs)
-            if _fb_state["active"]:
-                _render_fb(_fb_state["fb"])
-        _time.sleep = _fb_sleep
-
+        _render_fb()
         return id(fb)
     stub.fb_start = _fb_start
 
@@ -190,11 +195,11 @@ def stub_A_module():
         """Restore normal drawing mode."""
         log.info("A.fb_stop() — restoring normal display")
         _fb_state["active"] = False
-        # Restore real sleep
-        if "real_sleep" in _fb_state:
-            import time as _time
-            _time.sleep = _fb_state["real_sleep"]
+        _fb_state["fb"] = None
     stub.fb_stop = _fb_stop
+
+    # Store fb_state on the module so ti_system can access it
+    stub._fb_state = _fb_state
 
     # ARW internals — stubs for programs that poke memory directly
     class FakeARW:
@@ -533,6 +538,49 @@ def load_program_file(filepath):
     spec.loader.exec_module(mod)
     return mod
 
+def install_fb_hooks():
+    """Patch time.sleep and ti_system.get_key/wait_key to re-render framebuffer.
+
+    This must run BEFORE any program is loaded, so that
+    'from time import sleep' captures the patched version.
+    """
+    import time as _time
+    import ti_system
+
+    # Get fb_state from the stub A module
+    A = sys.modules.get("A")
+    if A is None:
+        return
+    fb = A._fb_state
+
+    # Patch time.sleep — re-render fb after each sleep
+    _real_sleep = _time.sleep
+    def _hooked_sleep(secs):
+        _real_sleep(secs)
+        if fb["active"] and fb.get("render"):
+            fb["render"]()
+    _time.sleep = _hooked_sleep
+    log.debug("Hooked time.sleep for framebuffer re-render")
+
+    # Patch ti_system.get_key — re-render fb on each poll
+    _real_get_key = ti_system.get_key
+    def _hooked_get_key(nonblock=0):
+        result = _real_get_key(nonblock)
+        if fb["active"] and fb.get("render"):
+            fb["render"]()
+        return result
+    ti_system.get_key = _hooked_get_key
+    log.debug("Hooked ti_system.get_key for framebuffer re-render")
+
+    # Patch ti_system.wait_key — re-render fb before waiting
+    _real_wait_key = ti_system.wait_key
+    def _hooked_wait_key():
+        if fb["active"] and fb.get("render"):
+            fb["render"]()
+        return _real_wait_key()
+    ti_system.wait_key = _hooked_wait_key
+    log.debug("Hooked ti_system.wait_key for framebuffer re-render")
+
 # ── Main ──
 def main():
     log.info("=" * 50)
@@ -563,6 +611,7 @@ def main():
     patch_modules()
     apply_scale()
     stub_A_module()
+    install_fb_hooks()
 
     if direct_mode and target_file:
         direct_run(target_file)
