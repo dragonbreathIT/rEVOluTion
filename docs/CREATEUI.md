@@ -1,213 +1,785 @@
-# Creating & Customizing the rEVOluTion UI
+# rEVOluTion — Python API Reference
 
-The reference for drawing on the TI-84 Evo under rEVOluTion: the graphics API,
-the program contract, and how the launcher's own UI is built (in case you want
-to match its look or extend it).
-
-> **New here?** Start with [GETTING_STARTED.md](GETTING_STARTED.md) and copy
-> [TEMPLATE.py](../TEMPLATE.py). For raw pixel graphics and games, see
-> [FRAMEBUFFER.md](FRAMEBUFFER.md). This page is the full reference behind all of them.
+Everything you can use when writing programs for the TI-84 Plus CE Python Edition (Evo). This covers TI's built-in modules, the rEVOluTion UI helpers, and practical patterns for working within the calculator's constraints.
 
 ---
 
-## Screen Basics
+## Table of Contents
 
-The screen is 320×240 pixels. The drawing area for Python programs is 320×210
-(the top 30px is reserved by the system).
+1. [Screen & Drawing (`ti_draw`)](#screen--drawing)
+2. [Text Display (`ti_system`)](#text-display)
+3. [Keyboard Input](#keyboard-input)
+4. [Persistent Storage](#persistent-storage)
+5. [Math & Random](#math--random)
+6. [Time & Timing](#time--timing)
+7. [Memory Management](#memory-management)
+8. [UI Helper Functions](#ui-helper-functions)
+9. [Program Structure](#program-structure)
+10. [Drawing Patterns](#drawing-patterns)
+11. [Common Pitfalls](#common-pitfalls)
 
-- `clear()` — clears the screen to white
-- `set_color(r, g, b)` — sets the color for subsequent drawing (0–255 per channel)
-- `draw_text(x, y, text)` — draws a string with its **top-left** corner at (x, y)
-- `draw_line(x1, y1, x2, y2)` — draws a 1px line between two points
+---
 
-Text is a fixed-size font, roughly 8px wide per character and 12–14px tall.
-There is no way to change the font size.
+## Screen & Drawing
 
-## Key Codes
+**Module:** `from ti_draw import *`
 
-```
-K_UP    = 25    Arrow up
-K_DN    = 34    Arrow down
-K_LT    = 24    Arrow left
-K_RT    = 26    Arrow right
-K_ENT   = 105   Enter
-K_CLR   = 45    Clear
-K_DEL   = 23    Delete
-```
+The screen is **320×240 pixels**. The usable Python drawing area is roughly **320×210** (the top ~30px is reserved by the system).
 
-- `wait_key()` — blocks until a key is pressed, returns the key code
-- `get_key(0)` — returns the current key code, or 0 if nothing is pressed (non-blocking)
-
-## The Program Contract
-
-The launcher discovers programs by importing Python modules and checking for a
-`CODE` attribute. To be listed, a program file needs:
+### Colors
 
 ```python
-NAME = "My Program"       # display name
-DESC = "Description"       # shown in the status bar
-CODE = bytearray([...])    # program identifier (valid ARM Thumb, even length, >= 2 bytes)
+set_color(r, g, b)       # Set drawing color (0-255 per channel)
+```
+
+Common colors:
+
+| Color   | R   | G   | B   |
+|---------|-----|-----|-----|
+| Black   | 0   | 0   | 0   |
+| White   | 255 | 255 | 255 |
+| Red     | 200 | 40  | 40  |
+| Green   | 0   | 200 | 0   |
+| Blue    | 0   | 0   | 200 |
+| Gray    | 128 | 128 | 128 |
+| Yellow  | 255 | 255 | 0   |
+| Orange  | 255 | 165 | 0   |
+
+### Drawing Primitives
+
+```python
+clear()                           # Clears entire screen to WHITE
+draw_line(x1, y1, x2, y2)        # Draw a 1px line between two points
+draw_rect(x, y, width, height)   # Draw rectangle OUTLINE
+draw_circle(x, y, radius)        # Draw circle outline (may be unreliable)
+draw_text(x, y, text)            # Draw text — (x, y) is the TOP-LEFT corner
+draw_arc(x, y, w, h, start, extent)  # Draw an arc (elliptical)
+plot_xy(x, y, mark)              # Plot a single point (mark: 1-9 for shape)
+```
+
+### Filling Shapes
+
+```python
+fill_rect(x, y, width, height)   # Fill a rectangle — UNRELIABLE, avoid
+fill_arc(x, y, w, h, start, ext) # Fill an arc/pie slice
+fill_circle(x, y, radius)        # Fill a circle (if available)
+```
+
+> **Warning:** `fill_rect` does not work reliably on the Evo. Use `draw_line` loops instead (see [Drawing Patterns](#drawing-patterns)).
+
+### Pen Style
+
+```python
+set_pen(style, size)
+# style: "thin" (default), "medium", "thick"
+# size: pixel width (1, 2, 3, etc.)
+```
+
+### Coordinate Window
+
+```python
+set_window(xmin, xmax, ymin, ymax)   # Remap coordinate space
+use_buffer()                          # Enable double buffering
+paint_buffer()                        # Flush buffer to screen
+```
+
+> **Warning:** `use_buffer()` returns "Unsupported operation" on the Evo. Double buffering through `ti_draw` is not available. For flicker-free rendering, use the framebuffer approach (see FRAMEBUFFER.md).
+
+### Text Details
+
+- Font is **fixed-width**, roughly **8px wide** per character and **12-14px tall**
+- `draw_text(x, y, text)` — the `y` coordinate is the **top-left** of the text, not the baseline
+- There is **no way to change font size** — only one size is available
+- Max ~38 characters fit across the screen width
+- To erase text, redraw it in white at the same position
+
+---
+
+## Text Display
+
+**Module:** `from ti_system import *`
+
+The text display is a separate text-mode layer, independent of pixel drawing. It has 11 rows and 26 columns.
+
+```python
+disp_clr()                        # Clear the text display
+disp_at(row, text, align)         # Display text at a row (1-11)
+disp_cursor(on)                   # Show (1) or hide (0) the blinking cursor
+```
+
+**`disp_at` alignment options:**
+- `"left"` — left-aligned
+- `"center"` — centered
+- `"right"` — right-aligned
+
+```python
+disp_clr()
+disp_cursor(0)                       # hide cursor
+disp_at(1, "Hello World", "center")  # centered on row 1
+disp_at(3, "Score: 42", "left")      # left-aligned on row 3
+```
+
+> Text display (`disp_at`) and pixel drawing (`draw_text`) are **separate systems**. `disp_at` works without `ti_draw` and renders over the pixel layer. Use one or the other — mixing them causes visual overlap.
+
+---
+
+## Keyboard Input
+
+**Module:** `from ti_system import *`
+
+### Blocking Input
+
+```python
+k = wait_key()   # Pause until a key is pressed, returns key code
+```
+
+### Non-blocking Input
+
+```python
+k = get_key(0)   # Returns key code immediately, or 0 if nothing is pressed
+```
+
+`get_key(0)` is essential for games and animations where you need to keep the loop running while checking for input.
+
+### Key Code Reference
+
+**Navigation:**
+
+| Key       | Code | Constant |
+|-----------|------|----------|
+| Up        | 25   | K_UP     |
+| Down      | 34   | K_DN     |
+| Left      | 24   | K_LT     |
+| Right     | 26   | K_RT     |
+| Enter     | 105  | K_ENT    |
+
+**Control:**
+
+| Key       | Code | Constant |
+|-----------|------|----------|
+| Clear     | 45   | K_CLR    |
+| Delete    | 23   | K_DEL    |
+| Mode      | 22   | K_MODE   |
+| 2nd       | 21   | K_2ND    |
+| Alpha     | 30   | K_ALPHA  |
+| Math      | 55   | K_MATH   |
+| Apps      | 48   | K_APPS   |
+| Prgm      | 49   | K_PRGM   |
+| Vars      | 40   | K_VARS   |
+| Stat      | 50   | K_STAT   |
+
+**Numbers:**
+
+| Key | Code |
+|-----|------|
+| 0   | 142  |
+| 1   | 92   |
+| 2   | 93   |
+| 3   | 94   |
+| 4   | 82   |
+| 5   | 83   |
+| 6   | 84   |
+| 7   | 72   |
+| 8   | 73   |
+| 9   | 74   |
+
+**Operators:**
+
+| Key    | Code |
+|--------|------|
+| +      | 95   |
+| −      | 85   |
+| ×      | 75   |
+| ÷      | 65   |
+| (−)    | 132  |
+| .      | 60   |
+
+**Function keys:**
+
+| Key    | Code |
+|--------|------|
+| Y=     | 57   |
+| Window | 58   |
+| Zoom   | 59   |
+| Trace  | 61   |
+| Graph  | 62   |
+
+### Input Pattern — Game Loop
+
+```python
+while True:
+    k = get_key(0)
+    if k == K_UP:
+        player_y -= 1
+    elif k == K_DN:
+        player_y += 1
+    elif k == K_CLR:
+        break
+    update_screen()
+```
+
+### Input Pattern — Menu Selection
+
+```python
+sel = 0
+while True:
+    k = wait_key()
+    if k == K_UP and sel > 0:
+        sel -= 1
+        redraw()
+    elif k == K_DN and sel < max_sel:
+        sel += 1
+        redraw()
+    elif k == K_ENT:
+        run_selection(sel)
+        break
+```
+
+---
+
+## Persistent Storage
+
+**Module:** `from ti_system import *`
+
+You can save and load data using TI's list variables. These persist across program runs and even across power cycles.
+
+```python
+store_list(name, data)     # Save a list to a TI list variable
+recall_list(name)          # Load a list from a TI list variable
+```
+
+**Names:** Use TI list variable names — integers 1-6 for built-in lists, or short strings.
+
+```python
+# Save a high score
+store_list("HSCR", [score])
+
+# Load it back
+try:
+    data = recall_list("HSCR")
+    high_score = int(data[0])
+except:
+    high_score = 0
+```
+
+### Real Variables
+
+```python
+store_real(name, value)    # Save a single number
+recall_real(name)          # Load a single number
+```
+
+**Names:** Single uppercase letters A-Z, or θ (theta).
+
+```python
+store_real("A", 42)
+val = recall_real("A")  # returns 42.0
+```
+
+> **Note:** `open()` for file I/O returns `None` on the Evo — it is not supported. Use `store_list` / `recall_list` for all persistent data.
+
+### Encoding Strings as Lists
+
+Lists can only hold numbers. To store text, encode characters as their ordinal values:
+
+```python
+def save_string(name, s):
+    store_list(name, [ord(c) for c in s])
+
+def load_string(name):
+    try:
+        return "".join(chr(int(x)) for x in recall_list(name))
+    except:
+        return ""
+```
+
+---
+
+## Math & Random
+
+### Math Module
+
+```python
+import math
+
+math.pi          # 3.14159...
+math.e           # 2.71828...
+math.sqrt(x)     # Square root
+math.sin(x)      # Sine (radians)
+math.cos(x)      # Cosine (radians)
+math.tan(x)      # Tangent
+math.atan2(y, x) # Two-argument arctangent
+math.floor(x)    # Round down
+math.ceil(x)     # Round up
+math.log(x)      # Natural log
+math.log(x, b)   # Log base b
+math.pow(x, y)   # x to the power y
+math.fabs(x)     # Absolute value (float)
+math.radians(d)  # Degrees to radians
+math.degrees(r)  # Radians to degrees
+```
+
+### Random Module
+
+```python
+import random
+
+random.randint(a, b)        # Random integer from a to b (inclusive)
+random.random()             # Random float from 0.0 to 1.0
+random.choice(sequence)     # Pick a random item from a list/tuple
+random.shuffle(list)        # Shuffle a list in place
+random.uniform(a, b)        # Random float between a and b
+random.seed(n)              # Seed the generator for reproducibility
+```
+
+---
+
+## Time & Timing
+
+```python
+from time import sleep, ticks_ms
+
+sleep(seconds)     # Pause execution (accepts floats like 0.1)
+ticks_ms()         # Milliseconds since boot (wraps around)
+```
+
+### Measuring Elapsed Time
+
+```python
+from time import ticks_ms
+
+start = ticks_ms()
+# ... do work ...
+elapsed = ticks_ms() - start  # milliseconds
+```
+
+### Frame Timing for Games
+
+```python
+from time import sleep, ticks_ms
+
+TARGET_MS = 50  # ~20 FPS
+
+while running:
+    t = ticks_ms()
+    update()
+    draw()
+    dt = ticks_ms() - t
+    if dt < TARGET_MS:
+        sleep((TARGET_MS - dt) / 1000)
+```
+
+---
+
+## Memory Management
+
+The Evo has **very limited Python heap memory**. Every draw call, string, list, and function call allocates memory. Without careful management, you will hit `MemoryError`.
+
+```python
+import gc
+
+gc.collect()       # Force garbage collection — frees unused memory
+gc.mem_free()      # Returns bytes of free heap memory
+gc.enable()        # Enable automatic garbage collection
+gc.disable()       # Disable automatic garbage collection
+```
+
+### GC is OFF in DRAW()
+
+The rEVOluTion launcher calls `gc.disable()` before running your program. If you don't re-enable it, every temporary object (strings, integers, function calls) accumulates until the heap is full. For any program that runs longer than a few seconds, add this at the top of DRAW():
+
+```python
+def DRAW():
+    import gc
+    gc.enable()
+    # ... rest of your program
+```
+
+### Rules of Thumb
+
+1. **Call `gc.enable()` at the start of DRAW()** — or call `gc.collect()` periodically if you need manual control
+2. **Avoid string concatenation in loops** — each `+` creates a new string. Draw text in pieces instead
+3. **Minimize temporary objects** — list comprehensions and generator expressions allocate; use simple `for` loops
+4. **Keep function call depth shallow** — each call frame costs memory
+5. **Reuse variables** — assign to the same name instead of creating new ones
+6. **Delete what you don't need** — `del large_list` followed by `gc.collect()`
+
+### Checking Free Memory
+
+```python
+def mem():
+    gc.collect()
+    f = gc.mem_free()
+    if f > 1024:
+        return str(f // 1024) + "K"
+    return str(f) + "B"
+```
+
+### Maximum Contiguous Allocation
+
+The largest single `bytearray` you can allocate depends on heap fragmentation. Typical maximums:
+
+- ~115,200 bytes (240×240 pixels at 2 bytes each) — best case
+- ~76,800 bytes (160×240) — common
+- ~38,400 bytes (80×240) — under memory pressure
+
+Always wrap large allocations in try/except and fall back to smaller sizes:
+
+```python
+for w in (240, 160, 80):
+    try:
+        buf = bytearray(w * 240 * 2)
+        break
+    except:
+        gc.collect()
+else:
+    raise MemoryError("Cannot allocate buffer")
+```
+
+---
+
+## UI Helper Functions
+
+These functions are defined in `A.py` and available to programs that import from it. They provide consistent styling.
+
+### Screen Setup
+
+```python
+_page(title, footer, er=False)
+```
+
+Sets up a full screen: collects garbage, clears the screen, draws a title bar at the top and a footer bar at the bottom. Set `er=True` for a red title bar (error screens).
+
+### Bars
+
+```python
+_bar(y, text, er=False)
+```
+
+Draws a full-width black bar at vertical position `y` with centered white text. Set `er=True` for red.
+
+### Footer
+
+```python
+_foot(text)
+```
+
+Draws the bottom bar with the given text (key hints, status info).
+
+### Text Drawing
+
+```python
+_t(x, y, text)
+```
+
+Shorthand for `draw_text(x, y + TY, text)` with the vertical offset applied.
+
+### Color Shortcuts
+
+```python
+_blk()   # set_color(0, 0, 0)
+_red()   # set_color(200, 40, 40)
+_wht()   # set_color(255, 255, 255)
+```
+
+### Error Display
+
+```python
+_error(name, kind, msg, line="")
+```
+
+Shows a styled error screen with the program name, error type, message (word-wrapped), and optional line number. Pressing Enter shows a details page with version, launch count, free RAM, and uptime.
+
+### Text Wrapping
+
+```python
+_wrap(text, width, max_lines)
+```
+
+Word-aware text wrapping. Returns a list of lines, each at most `width` characters, breaking at spaces when possible. Limits output to `max_lines`.
+
+### Key-Value Display
+
+```python
+_pairs(pairs, start_y)
+```
+
+Draws a list of `(label, value)` tuples in two columns — labels on the left, values indented.
+
+### Wait for Input
+
+```python
+_wait_quit()   # Returns True on Enter, False on Mode/Clear
+```
+
+---
+
+## Program Structure
+
+Every rEVOluTion program needs at minimum:
+
+```python
+NAME = "My Program"
+CODE = bytearray(b'\x00\xBF')   # minimum valid CODE
+```
+
+### Full Template
+
+```python
+NAME = "My Program"
+
+CODE = bytearray(b'\x00\xBF\x70\x47')  # NOP + BX LR (return immediately)
 
 def DRAW():
-    # your program's main function
-    pass
+    import gc
+    gc.enable()  # GC is OFF when DRAW() is called — re-enable it
+
+    from ti_draw import clear, set_color, draw_text, draw_line
+    from ti_system import wait_key
+
+    clear()
+    set_color(0, 0, 0)
+    draw_text(10, 50, "Hello from " + NAME)
+    draw_text(10, 80, "Press any key to exit")
+    wait_key()
 ```
 
-- The module name must be a single letter (**B–Z**) or end with the suffix
-  **`EC`** (e.g., `GAMEEC.py`).
-- Programs are sorted alphabetically by `NAME`.
-- `CODE` only needs to *exist* and be valid Thumb for discovery — you do not
-  need to write native code to make a program. The common stub
-  `bytearray([0x55, 0x20, 0x70, 0x47])` (`movs r0,#85; bx lr`) is fine.
+> **Important:** The rEVOluTion launcher disables garbage collection before calling your DRAW() function. Call `gc.enable()` at the top of DRAW(), or call `gc.collect()` periodically in long-running programs. Without this, your program will eventually run out of memory and crash.
 
-## Drawing Tips
+### Required Attributes
 
-### Filling Areas
+| Attribute | Type                  | Purpose                        |
+|-----------|-----------------------|--------------------------------|
+| `NAME`    | `str`                 | Display name in the menu       |
+| `CODE`    | `bytearray` or `bytes`| Program identifier (required)  |
 
-`fill_rect` is unreliable. To fill a rectangle, use horizontal `draw_line` calls:
+### Optional Attributes
 
-```python
-set_color(0, 0, 0)
-for dy in range(height):
-    draw_line(x, y + dy, x + width, y + dy)
-```
+| Attribute | Type       | Purpose                              |
+|-----------|------------|--------------------------------------|
+| `DRAW`    | `function` | Called after CODE runs — your main UI|
 
-Keep filled areas small — each line is a separate draw call and large fills are slow.
+### Naming Convention
 
-### Erasing
+Program filenames should be:
+- A **single letter** B through Z (e.g., `B.py`, `G.py`)
+- Or end with the suffix **`EC`** (e.g., `GAMEEC.py`, `TOOLEC.py`)
 
-To erase something, redraw it in white (255, 255, 255). This is faster than
-clearing the whole screen and redrawing everything:
+Other patterns that are discovered: `NEVOSEC`, `SMBLDR`, and prefixed names like `CPUTSTEC`, `DEMOEC`, `TESTEC`, `TOOLEC`, `APPEC`.
 
-```python
-# Erase old text
-set_color(255, 255, 255)
-draw_text(old_x, old_y, old_text)
-
-# Draw new text
-set_color(0, 0, 0)
-draw_text(new_x, new_y, new_text)
-```
-
-### Partial Updates
-
-Full screen redraws (`clear()` + redraw everything) are expensive. When only one
-element changes (like a selection arrow moving), erase just that element and
-redraw it at the new position. See `_move()` for an example.
-
-### Memory
-
-Memory is very limited. Every draw call, string concatenation, and function call
-allocates memory. Keep in mind:
-
-- Call `gc.collect()` before heavy drawing operations
-- Avoid building long strings — draw text in pieces
-- Minimize the number of draw calls per frame
-- Large fill operations (many `draw_line` calls) can cause memory errors
+Programs are sorted **alphabetically by NAME** in the menu.
 
 ---
 
-## Matching the Launcher's UI
+## Drawing Patterns
 
-Everything below describes how rEVOluTion's own menu is built. You don't need any
-of it to write a program — it's here for making your UI match the launcher, or
-for extending the launcher itself.
+### Fill a Rectangle (For Erasing)
 
-### Title Bar
-
-A black rectangle across the top of the screen with white text centered on it.
+`fill_rect` works for drawing but not for erasing. To erase an area, use `draw_line`:
 
 ```python
-set_color(0, 0, 0)
-for dy in range(22):
-    draw_line(6, 2 + dy, 314, 2 + dy)
-set_color(255, 255, 255)
-draw_text(115, 22, "rEVOluTion")
+def fill(x, y, w, h):
+    for dy in range(h):
+        draw_line(x, y + dy, x + w, y + dy)
 ```
 
-The bar runs from x=6 to x=314, leaving a small margin on each side. The text is
-positioned to sit vertically centered within the bar.
+### Inverted Selection Row
 
-### Menu List
-
-Programs are listed below the title bar starting at y=50, with 18px between rows.
-Each row shows a number, colon, and name. The selected item has a `<` arrow on
-the right side.
+Draw a black bar behind white text for a highlighted menu item:
 
 ```python
-MTOP = 50   # first row y position
-MROW = 18   # row spacing
-PX   = 210  # x position for the selection arrow
+def highlight(y, text, on=True):
+    if on:
+        set_color(0, 0, 0)
+    else:
+        set_color(255, 255, 255)
+    for dy in range(15):
+        draw_line(8, y + dy, 308, y + dy)
+    if on:
+        set_color(255, 255, 255)
+    else:
+        set_color(0, 0, 0)
+    draw_text(12, y + 12, text)
 ```
 
-To add a new menu item, append to the program list. Items are displayed in
-alphabetical order.
-
-### Status Bar
-
-A single line of text at y=188 that shows contextual information (program count,
-descriptions, confirmations). Updated by `_smsg(msg)`, which erases the old text
-and draws the new text in place.
-
-### Key Hints
-
-Gray text at the bottom of the menu screen (y=204) showing available controls:
-`enter:run  del:hide  clear:exit`
-
-### Loading Screen
-
-On startup, the UI shows:
-1. The title bar
-2. A magnifying glass icon centered on screen
-3. Rotating status text below it ("Finding programs...")
-
-The status text is updated by `_lstatus(msg)`, which erases the previous text by
-redrawing it in white, then draws the new text.
-
-### Error Screens
-
-**Warning Screen** — a red warning triangle with `!` in the center, the error
-title in red, details in gray, and a debug line at the bottom. Press enter to
-expand into a full crash report.
-
-**Crash Report** — a compact diagnostic screen showing:
-- Version, program name, and launch count on one line separated by `|`
-- Free RAM and uptime on a second line
-- The error type and message, with long lines wrapping at 30 characters
-
-### Settings Screen
-
-Has its own title bar ("Settings") and two sections:
-
-- **About** — version, author, free RAM
-- **Hidden Programs** — lists programs hidden from the menu. Each has a checkbox
-  on the right side; selecting one and pressing enter unhides it.
-
-### Adding a New Screen
-
-1. Write a draw function that renders the full screen
-2. Write an input loop that handles keys and redraws as needed
-3. Call `gc.collect()` before drawing to free memory
-4. Return a value to signal what happened (e.g., `True` for a change, `False` for cancel)
+### Progress Bar
 
 ```python
-def my_screen():
-    clear()
-    _draw_title()  # reuse the title bar
+def progress(x, y, w, h, pct):
+    # Border
     set_color(0, 0, 0)
-    draw_text(10, 50, "My Custom Screen")
-    draw_text(10, 70, "Press clear to go back")
+    draw_rect(x, y, w, h)
+    # Fill
+    fw = int(w * pct)
+    for dy in range(h):
+        draw_line(x, y + dy, x + fw, y + dy)
+```
+
+### Centered Text
+
+```python
+def center_text(y, text):
+    x = 160 - len(text) * 4   # 8px per char / 2
+    draw_text(x, y, text)
+```
+
+### Bordered Box
+
+```python
+def box(x, y, w, h, title=""):
+    set_color(0, 0, 0)
+    draw_rect(x, y, w, h)
+    if title:
+        draw_text(x + 4, y + 13, title)
+        draw_line(x, y + 17, x + w, y + 17)
+```
+
+### Simple Animation Loop
+
+```python
+from time import sleep
+
+def animate():
+    x = 10
+    while True:
+        # Erase old
+        set_color(255, 255, 255)
+        draw_text(x - 1, 100, "O")
+        # Move
+        x += 2
+        if x > 300: x = 10
+        # Draw new
+        set_color(0, 0, 0)
+        draw_text(x, 100, "O")
+        sleep(0.05)
+        if get_key(0) == 45:  # clear
+            break
+```
+
+### Grid Drawing
+
+```python
+def grid(x0, y0, cols, rows, cell_size):
+    set_color(200, 200, 200)
+    for c in range(cols + 1):
+        x = x0 + c * cell_size
+        draw_line(x, y0, x, y0 + rows * cell_size)
+    for r in range(rows + 1):
+        y = y0 + r * cell_size
+        draw_line(x0, y, x0 + cols * cell_size, y)
+```
+
+---
+
+## Common Pitfalls
+
+### `draw_text` y-coordinate
+
+The `y` parameter is the **top-left** of the text, not the baseline. If you're erasing text, your erase area needs to start at `y` and extend downward ~14px.
+
+### `fill_rect` works for drawing, NOT for erasing
+
+`fill_rect` works reliably for drawing filled rectangles in a non-white color (e.g., black bars). It is unreliable for erasing (filling with white). Use `draw_line` loops for erasing areas.
+
+### `open()` returns `None`
+
+File I/O is not supported on the Evo. Use `store_list` / `recall_list` for saving data.
+
+### Memory errors during drawing
+
+Every `draw_line`, `draw_text`, and `set_color` call allocates temporary Python objects. Drawing many elements in sequence (like filling a large rectangle) without calling `gc.collect()` can exhaust the heap. Always collect before intensive drawing.
+
+### String concatenation in loops
+
+```python
+# BAD — creates a new string every iteration
+s = ""
+for i in range(100):
+    s += str(i)
+
+# GOOD — draw each piece directly
+for i in range(100):
+    draw_text(i * 8, 50, str(i))
+```
+
+### Importing modules multiple times
+
+Importing a module re-executes it only the first time. Subsequent imports return the cached module. But if you `del sys.modules[name]` first, the next import re-executes it and allocates fresh memory. Only do this when you need a clean reload.
+
+### Screen coordinates
+
+| Region         | Y Range   | Notes                            |
+|----------------|-----------|----------------------------------|
+| System header  | 0 – ~30   | Reserved by TI OS — don't draw here |
+| Usable area    | ~30 – 210 | Your drawing space               |
+| Bottom edge    | 210 – 240 | May be clipped by OS             |
+
+Safe drawing area: **x: 0–319, y: 30–210**.
+
+### Key debouncing
+
+`wait_key()` handles debouncing automatically. `get_key(0)` does not — in a fast loop it may read the same keypress multiple times. Add a small `sleep(0.05)` or track the previous key state:
+
+```python
+prev = 0
+while True:
+    k = get_key(0)
+    if k != prev:
+        if k == K_UP:
+            # handle up
+            pass
+        prev = k
+    sleep(0.02)
+```
+
+---
+
+## Putting It All Together
+
+Here's a complete example — a simple counter app:
+
+```python
+NAME = "Counter"
+CODE = bytearray(b'\x00\xBF\x70\x47')
+
+def DRAW():
+    from ti_draw import clear, set_color, draw_text, draw_line
+    from ti_system import wait_key
+    import gc
+
+    gc.collect()
+    clear()
+
+    count = 0
+
+    def redraw():
+        set_color(255, 255, 255)
+        for dy in range(20):
+            draw_line(60, 70 + dy, 260, 70 + dy)
+        set_color(0, 0, 0)
+        draw_text(120, 85, "Count: " + str(count))
+
+    # Title
+    set_color(0, 0, 0)
+    for dy in range(19):
+        draw_line(8, 6 + dy, 308, 6 + dy)
+    set_color(255, 255, 255)
+    draw_text(120, 20, "Counter")
+
+    # Instructions
+    set_color(128, 128, 128)
+    draw_text(50, 130, "UP: +1  DOWN: -1  MODE: Quit")
+
+    set_color(0, 0, 0)
+    redraw()
+
     while True:
         k = wait_key()
-        if k == K_CLR:
-            return
+        if k == 25:       # up
+            count += 1
+        elif k == 34:     # down
+            count -= 1
+        elif k == 22:     # mode
+            break
+        redraw()
 ```
-
----
-
-## See Also
-
-- [GETTING_STARTED.md](GETTING_STARTED.md) — your first program in 5 minutes
-- [TEMPLATE.py](../TEMPLATE.py) — starting skeleton with helpers
-- [FRAMEBUFFER.md](FRAMEBUFFER.md) — direct pixel control for real graphics
-- [examples/](../examples/) — working programs (`G.py` is a full game)
