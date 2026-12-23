@@ -103,21 +103,159 @@ def apply_scale():
     log.debug("2x scaling applied")
 
 def stub_A_module():
-    """Provide stub 'A' module so programs can import from A."""
+    """Provide stub 'A' module that emulates jailbreak internals.
+
+    Programs import these from A:
+      sram_addr(buf) -> fake SRAM address (id of buffer)
+      arw_ok() -> True (ARW always "healthy")
+      fb_start(fb) -> renders fb to pygame window, returns fake base addr
+      fb_stop() -> restores normal drawing
+      safe_gc() -> gc.collect() then gc.disable() (matches real behavior)
+      run(code) -> no-op (ARM shellcode, skip on PC)
+      _pk(), _upk() -> no-op (ARW park/unpark)
+      _arw -> fake bytearray (reads return 0)
+      _m, _hdr -> dummy values
+      w32(m, off, val), r32(arr, off) -> stub read/write
+    """
+    import gc as _gc
+
     stub = types.ModuleType("A")
-    stub.run = lambda code: (log.debug("A.run() called (%d bytes, skipped)", len(code)), None)[1]
-    stub.safe_gc = lambda: None
-    stub._pk = lambda: None
-    stub._arw = None
-    stub._cba = 0
-    stub._m = None
-    stub._hdr = 0
-    stub.w32 = lambda m, o, v: None
-    stub.fb_start = lambda: (log.debug("A.fb_start() called (stub)"), (None, 0))[1]
-    stub.fb_stop = lambda fb, orig: log.debug("A.fb_stop() called (stub)")
     stub.VER = VER
+
+    # Fake SRAM address — return id() of the buffer (a real memory address)
+    def _sram_addr(buf):
+        addr = id(buf)
+        log.debug("A.sram_addr(buf[%d]) -> %s", len(buf), hex(addr))
+        return addr
+    stub.sram_addr = _sram_addr
+
+    # ARW health check — always OK in emulator
+    stub.arw_ok = lambda: True
+
+    # Run native code — skip on PC
+    def _run(code):
+        log.debug("A.run() called (%d bytes, ARM code skipped)", len(code))
+        return 0
+    stub.run = _run
+
+    # safe_gc — matches real behavior: collect then disable
+    def _safe_gc():
+        _gc.collect()
+        _gc.disable()
+    stub.safe_gc = _safe_gc
+
+    # Framebuffer — render the bytearray as RGB565 to the pygame window
+    _fb_state = {"active": False, "original": None}
+
+    def _render_fb(fb):
+        """Render RGB565 column-major framebuffer to pygame."""
+        import pygame
+        import ti_draw
+        s = ti_draw._get_surface()
+        W = len(fb) // 480
+        for x in range(min(W, SCREEN_W)):
+            for y in range(SCREEN_H):
+                o = x * 480 + y * 2
+                if o + 1 < len(fb):
+                    lo = fb[o]
+                    hi = fb[o + 1]
+                    rgb565 = lo | (hi << 8)
+                    r = ((rgb565 >> 11) & 0x1F) * 255 // 31
+                    g = ((rgb565 >> 5) & 0x3F) * 255 // 63
+                    b = (rgb565 & 0x1F) * 255 // 31
+                    s.set_at((x, y), (r, g, b))
+        ti_draw._update()
+
+    def _fb_start(fb):
+        """Start framebuffer mode. Renders fb and hooks get_key/sleep to re-render."""
+        log.info("A.fb_start() — %d byte framebuffer (%d columns)",
+                 len(fb), len(fb) // 480)
+        _fb_state["active"] = True
+        _fb_state["fb"] = fb
+        _render_fb(fb)
+
+        # Hook time.sleep to re-render the fb each frame (games update fb then sleep)
+        import time as _time
+        _fb_state["real_sleep"] = _time.sleep
+        def _fb_sleep(secs):
+            _fb_state["real_sleep"](secs)
+            if _fb_state["active"]:
+                _render_fb(_fb_state["fb"])
+        _time.sleep = _fb_sleep
+
+        return id(fb)
+    stub.fb_start = _fb_start
+
+    def _fb_stop(*args):
+        """Restore normal drawing mode."""
+        log.info("A.fb_stop() — restoring normal display")
+        _fb_state["active"] = False
+        # Restore real sleep
+        if "real_sleep" in _fb_state:
+            import time as _time
+            _time.sleep = _fb_state["real_sleep"]
+    stub.fb_stop = _fb_stop
+
+    # ARW internals — stubs for programs that poke memory directly
+    class FakeARW:
+        def __getitem__(self, idx):
+            addr = _arw_state["base"] + idx
+            # Return bytes from fake memory map
+            key = addr & 0xFFFF
+            for mk, mv in _FAKE_MEM.items():
+                if key >= mk and key < mk + 4:
+                    byte_off = key - mk
+                    return (mv >> (byte_off * 8)) & 0xFF
+            return 0
+        def __setitem__(self, idx, val):
+            pass
+        def __len__(self):
+            return _arw_state["size"]
+    stub._arw = FakeARW()
+    stub._m = bytearray(8)
+    stub._hdr = 0
+    stub._cba = 0x200F0000  # fake SRAM address
+
+    # Park/unpark — no-op
+    stub._pk = lambda: None
+    stub._upk = lambda: None
+
+    # Memory read/write helpers — track ARW base for rd32-style access
+    _arw_state = {"base": 0x20000000, "size": 0x100000}
+
+    def _w32(m, off, val):
+        log.debug("A.w32(offset=%d, val=%s)", off, hex(val))
+        # Track ARW remapping (offset 12 = items ptr, offset 8 = size)
+        if off == 12:  # _hdr + 12 = base address
+            _arw_state["base"] = val
+        elif off == 8:  # _hdr + 8 = size
+            _arw_state["size"] = val
+    stub.w32 = _w32
+
+    # Fake memory map for system register reads
+    _FAKE_MEM = {
+        # CPUID at 0xE000ED00
+        0xED00: 0x411FD210,  # Cortex-M33 r1p0
+        # MPU CTRL at 0xE000ED94
+        0xED94: 0x00000000,  # MPU disabled
+        # SYST_CSR at 0xE000E010
+        0xE010: 0x00000004,  # SysTick
+    }
+
+    def _r32(arr, off):
+        # Compute the actual address being read
+        addr = _arw_state["base"] + off
+        log.debug("A.r32(offset=%d, addr=%s)", off, hex(addr))
+        # Check fake memory map (keyed by lower 16 bits of address)
+        key = addr & 0xFFFF
+        val = _FAKE_MEM.get(key, 0)
+        if val:
+            log.debug("  -> %s (from fake memory map)", hex(val))
+        return val
+    stub.r32 = _r32
+
     sys.modules["A"] = stub
-    log.debug("Stub A module registered")
+    log.debug("Stub A module registered (full jailbreak emulation)")
 
 # ── Program discovery ──
 def discover_programs(search_dir=None):
