@@ -6,43 +6,30 @@ import time
 
 # Key code mapping: PC key -> Evo key code
 _KEY_MAP = {
-    pygame.K_UP: 1,
-    pygame.K_DOWN: 4,
-    pygame.K_LEFT: 2,
-    pygame.K_RIGHT: 3,
-    pygame.K_RETURN: 5,
-    pygame.K_KP_ENTER: 5,
-    pygame.K_ESCAPE: 9,       # clear
-    pygame.K_BACKSPACE: 9,    # clear (alt)
-    pygame.K_TAB: 22,         # mode
-    pygame.K_SPACE: 21,       # 2nd
-    pygame.K_DELETE: 7,       # del
-    # Number keys
-    pygame.K_0: 142,
-    pygame.K_1: 143,
-    pygame.K_2: 144,
-    pygame.K_3: 145,
-    pygame.K_4: 146,
-    pygame.K_5: 147,
-    pygame.K_6: 148,
-    pygame.K_7: 149,
-    pygame.K_8: 150,
-    pygame.K_9: 151,
-    # Math ops
-    pygame.K_PLUS: 112,
-    pygame.K_MINUS: 113,
-    pygame.K_ASTERISK: 114,
-    pygame.K_SLASH: 115,
-    # Letters (alpha keys)
-    pygame.K_a: 65, pygame.K_b: 66, pygame.K_c: 67,
-    pygame.K_d: 68, pygame.K_e: 69, pygame.K_f: 70,
-    pygame.K_g: 71, pygame.K_h: 72, pygame.K_i: 73,
-    pygame.K_j: 74, pygame.K_k: 75, pygame.K_l: 76,
-    pygame.K_m: 77, pygame.K_n: 78, pygame.K_o: 79,
-    pygame.K_p: 80, pygame.K_q: 81, pygame.K_r: 82,
-    pygame.K_s: 83, pygame.K_t: 84, pygame.K_u: 85,
-    pygame.K_v: 86, pygame.K_w: 87, pygame.K_x: 88,
-    pygame.K_y: 89, pygame.K_z: 90,
+    # --- verified against real hardware (CREATEUI.md) ---
+    pygame.K_UP: 25,
+    pygame.K_DOWN: 34,
+    pygame.K_LEFT: 24,
+    pygame.K_RIGHT: 26,
+    pygame.K_RETURN: 105,
+    pygame.K_KP_ENTER: 105,
+    pygame.K_ESCAPE: 45,       # clear
+    pygame.K_BACKSPACE: 45,    # clear (alt)
+    pygame.K_DELETE: 23,       # del
+
+    # --- NOT verified on hardware: placeholders, likely wrong ---
+    pygame.K_TAB: 22,          # mode
+    pygame.K_SPACE: 21,        # 2nd
+    pygame.K_0: 142, pygame.K_1: 143, pygame.K_2: 144, pygame.K_3: 145,
+    pygame.K_4: 146, pygame.K_5: 147, pygame.K_6: 148, pygame.K_7: 149,
+    pygame.K_8: 150, pygame.K_9: 151,
+    pygame.K_PLUS: 112, pygame.K_MINUS: 113, pygame.K_ASTERISK: 114, pygame.K_SLASH: 115,
+    pygame.K_a: 65, pygame.K_b: 66, pygame.K_c: 67, pygame.K_d: 68, pygame.K_e: 69,
+    pygame.K_f: 70, pygame.K_g: 71, pygame.K_h: 72, pygame.K_i: 73, pygame.K_j: 74,
+    pygame.K_k: 75, pygame.K_l: 76, pygame.K_m: 77, pygame.K_n: 78, pygame.K_o: 79,
+    pygame.K_p: 80, pygame.K_q: 81, pygame.K_r: 82, pygame.K_s: 83, pygame.K_t: 84,
+    pygame.K_u: 85, pygame.K_v: 86, pygame.K_w: 87, pygame.K_x: 88, pygame.K_y: 89,
+    pygame.K_z: 90,
 }
 
 # Persistent storage file
