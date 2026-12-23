@@ -8,15 +8,21 @@ Getting rEVOluTion onto your TI-84 Evo takes about five minutes.
 - The included **USB-C cable**
 - A computer running **Chrome or Edge** — TI Connect Evo is web-based and uses
   WebUSB/WebHID, so Firefox and Safari won't work
-- **A.py** — [download it here](https://raw.githubusercontent.com/dragonbreathIT/rEVOluTion/main/A.py)
+- **rEVOluTion.zip** — [download it here](https://github.com/dragonbreathIT/rEVOluTion/raw/main/rEVOluTion.zip)
 
 > The Evo dropped the old TI Connect CE desktop app. Everything now runs in the
 > browser, which actually makes this easier than it used to be.
 
-## Step 1 — Download A.py
+## Step 1 — Download and extract
 
-Grab `A.py` from the link above. **Keep the filename `A.py`** — the launcher has
-to be the single letter `A`.
+Grab `rEVOluTion.zip` from the link above and extract it. You'll get two files:
+
+- **`A.py`** — the rEVOluTion launcher (browse-and-run menu)
+- **`_R.py`** — the rEViVE runtime (shared jailbreak module)
+
+Both files are required. `A.py` is the launcher; `_R.py` is the engine that makes
+everything work. Programs can also `import _R` directly to run standalone without
+the launcher.
 
 ## Step 2 — Connect your calculator
 
@@ -24,10 +30,10 @@ to be the single letter `A`.
 2. In Chrome or Edge, open **TI Connect Evo**: https://connectevo.ti.com/ticevo/en/
 3. Click to connect and pick your calculator when the browser prompts you.
 
-## Step 3 — Send A.py
+## Step 3 — Send both files
 
-Drag `A.py` into the file list to send it to the calculator. RAM or Archive both
-work for the launcher itself — it's small.
+Drag **both** `A.py` and `_R.py` into the file list to send them to the calculator.
+Put them in **Archive** so they persist across reboots.
 
 > If a `.py` file is ever rejected at transfer, make sure its name is **8
 > characters or fewer, letters and digits only** — that's the on-calc name limit.
