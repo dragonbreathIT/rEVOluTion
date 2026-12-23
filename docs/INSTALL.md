@@ -18,10 +18,10 @@ Getting rEVOluTion onto your TI-84 Evo takes about five minutes.
 Grab `rEVOluTion.zip` from the link above and extract it. You'll get two files:
 
 - **`A.py`** — the rEVOluTion launcher (browse-and-run menu)
-- **`_R.py`** — the rEViVE runtime (shared jailbreak module)
+- **`RV.py`** — the rEViVE runtime (shared jailbreak module)
 
-Both files are required. `A.py` is the launcher; `_R.py` is the engine that makes
-everything work. Programs can also `import _R` directly to run standalone without
+Both files are required. `A.py` is the launcher; `RV.py` is the engine that makes
+everything work. Programs can also `import RV` directly to run standalone without
 the launcher.
 
 ## Step 2 — Connect your calculator
@@ -32,7 +32,7 @@ the launcher.
 
 ## Step 3 — Send both files
 
-Drag **both** `A.py` and `_R.py` into the file list to send them to the calculator.
+Drag **both** `A.py` and `RV.py` into the file list to send them to the calculator.
 Put them in **Archive** so they persist across reboots.
 
 > If a `.py` file is ever rejected at transfer, make sure its name is **8
