@@ -129,3 +129,9 @@ def get_screen_coord(x, y):
 
 def get_window_coord(x, y):
     return (x, y)
+
+def plot_xy(x, y, mark=1):
+    """Plot a single point with a marker (stub — draws a small dot)."""
+    s = _get_surface()
+    pygame.draw.circle(s, _color, (int(x), int(y)), max(2, _pen_size))
+    _update()
