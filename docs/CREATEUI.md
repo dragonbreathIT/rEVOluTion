@@ -1,6 +1,6 @@
 # rEVOluTion — Python API Reference
 
-Everything you can use when writing programs for the TI-84 Plus CE Python Edition (Evo). This covers TI's built-in modules, the rEVOluTion UI helpers, and practical patterns for working within the calculator's constraints.
+Everything you can use when writing programs for the TI-84 Evo (ARM Cortex-M33). This covers TI's built-in modules, the rEVOluTion UI helpers, and practical patterns for working within the calculator's constraints.
 
 ---
 
@@ -54,7 +54,7 @@ draw_rect(x, y, width, height)   # Draw rectangle OUTLINE
 draw_circle(x, y, radius)        # Draw circle outline (may be unreliable)
 draw_text(x, y, text)            # Draw text — (x, y) is the TOP-LEFT corner
 draw_arc(x, y, w, h, start, extent)  # Draw an arc (elliptical)
-plot_xy(x, y, mark)              # Plot a single point (mark: 1-9 for shape)
+plot_xy(x, y, mark)              # Plot a single point (unverified on Evo)
 ```
 
 ### Filling Shapes
@@ -87,10 +87,10 @@ paint_buffer()                        # Flush buffer to screen
 
 ### Text Details
 
-- Font is **fixed-width**, roughly **8px wide** per character and **12-14px tall**
-- `draw_text(x, y, text)` — the `y` coordinate is the **top-left** of the text, not the baseline
+- Font is **fixed-width**, roughly **8-10px wide** per character and **12-14px tall** (exact width needs hardware measurement — `A.py` uses `CW=10`)
+- `draw_text(x, y, text)` — the `y` coordinate is near the **top** of the text (there may be a small offset)
 - There is **no way to change font size** — only one size is available
-- Max ~38 characters fit across the screen width
+- Max ~32-38 characters fit across the screen width (depends on actual char width)
 - To erase text, redraw it in white at the same position
 
 ---
@@ -104,7 +104,7 @@ The text display is a separate text-mode layer, independent of pixel drawing. It
 ```python
 disp_clr()                        # Clear the text display
 disp_at(row, text, align)         # Display text at a row (1-11)
-disp_cursor(on)                   # Show (1) or hide (0) the blinking cursor
+disp_cursor(row, col=0)            # Set cursor position
 ```
 
 **`disp_at` alignment options:**
@@ -114,7 +114,7 @@ disp_cursor(on)                   # Show (1) or hide (0) the blinking cursor
 
 ```python
 disp_clr()
-disp_cursor(0)                       # hide cursor
+disp_cursor(1)                        # move cursor to row 1
 disp_at(1, "Hello World", "center")  # centered on row 1
 disp_at(3, "Score: 42", "left")      # left-aligned on row 3
 ```
@@ -161,27 +161,27 @@ k = get_key(0)   # Returns key code immediately, or 0 if nothing is pressed
 | Delete    | 23   | K_DEL    |
 | Mode      | 22   | K_MODE   |
 | 2nd       | 21   | K_2ND    |
-| Alpha     | 30   | K_ALPHA  |
-| Math      | 55   | K_MATH   |
-| Apps      | 48   | K_APPS   |
-| Prgm      | 49   | K_PRGM   |
-| Vars      | 40   | K_VARS   |
-| Stat      | 50   | K_STAT   |
+| Alpha     | 31   | K_ALPHA  |
+| X,T,θ,n   | 32   | K_XTN    |
+| Stat      | 33   | K_STAT   |
+| Math      | 41   | K_MATH   |
+| Apps      | 42   | K_APPS   |
+| Prgm      | 43   | K_PRGM   |
 
-**Numbers:**
+**Numbers (row × 10 + col):**
 
-| Key | Code |
-|-----|------|
-| 0   | 142  |
-| 1   | 92   |
-| 2   | 93   |
-| 3   | 94   |
-| 4   | 82   |
-| 5   | 83   |
-| 6   | 84   |
-| 7   | 72   |
-| 8   | 73   |
-| 9   | 74   |
+| Key | Code | Row |
+|-----|------|-----|
+| 0   | 102  | 10  |
+| 1   | 92   | 9   |
+| 2   | 93   | 9   |
+| 3   | 94   | 9   |
+| 4   | 82   | 8   |
+| 5   | 83   | 8   |
+| 6   | 84   | 8   |
+| 7   | 72   | 7   |
+| 8   | 73   | 7   |
+| 9   | 74   | 7   |
 
 **Operators:**
 
@@ -191,18 +191,29 @@ k = get_key(0)   # Returns key code immediately, or 0 if nothing is pressed
 | −      | 85   |
 | ×      | 75   |
 | ÷      | 65   |
-| (−)    | 132  |
-| .      | 60   |
+| (−)    | 104  |
+| .      | 103  |
+| Sto→   | 91   |
 
-**Function keys:**
+**Function keys (row 1):**
 
 | Key    | Code |
 |--------|------|
-| Y=     | 57   |
-| Window | 58   |
-| Zoom   | 59   |
-| Trace  | 61   |
-| Graph  | 62   |
+| Y=     | 11   |
+| Window | 12   |
+| Zoom   | 13   |
+| Trace  | 14   |
+| Graph  | 15   |
+
+**Other:**
+
+| Key    | Code |
+|--------|------|
+| Log    | 71   |
+| Ln     | 81   |
+| On     | 101  |
+
+> **Note:** Key codes follow the physical layout: **row × 10 + column**. Row 1 is the top (function keys), row 10 is the bottom (0, ., (−), Enter). Some secondary keys have not been verified on hardware yet — the codes above match the emulator. If you need a key not listed here, write a small program that prints `wait_key()` return values and test on the calculator.
 
 ### Input Pattern — Game Loop
 
@@ -262,7 +273,7 @@ except:
     high_score = 0
 ```
 
-### Real Variables
+### Real Variables (unverified)
 
 ```python
 store_real(name, value)    # Save a single number
@@ -275,6 +286,8 @@ recall_real(name)          # Load a single number
 store_real("A", 42)
 val = recall_real("A")  # returns 42.0
 ```
+
+> **Warning:** `store_real`/`recall_real` have not been tested on the Evo and are not in the emulator. Use `store_list`/`recall_list` instead — wrap single values in a list: `store_list("A", [42])`.
 
 > **Note:** `open()` for file I/O returns `None` on the Evo — it is not supported. Use `store_list` / `recall_list` for all persistent data.
 
@@ -319,7 +332,7 @@ math.radians(d)  # Degrees to radians
 math.degrees(r)  # Radians to degrees
 ```
 
-### Random Module
+### Random Module (needs hardware verification)
 
 ```python
 import random
@@ -331,6 +344,15 @@ random.shuffle(list)        # Shuffle a list in place
 random.uniform(a, b)        # Random float between a and b
 random.seed(n)              # Seed the generator for reproducibility
 ```
+
+> **Note:** The `random` module has not been confirmed to work on the Evo. If it doesn't exist, use a simple LCG:
+> ```python
+> _rng = 12345
+> def rng(lo, hi):
+>     global _rng
+>     _rng = (_rng * 1103515245 + 12345) & 0x7FFFFFFF
+>     return lo + (_rng % (hi - lo + 1))
+> ```
 
 ---
 
@@ -619,7 +641,7 @@ def progress(x, y, w, h, pct):
 
 ```python
 def center_text(y, text):
-    x = 160 - len(text) * 4   # 8px per char / 2
+    x = 160 - len(text) * 5   # ~10px per char / 2 (A.py uses CW=10)
     draw_text(x, y, text)
 ```
 
