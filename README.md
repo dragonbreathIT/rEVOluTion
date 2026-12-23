@@ -125,6 +125,8 @@ Requirements for `CODE`:
 - Minimum 2 bytes, even length
 - Contains valid ARM Thumb machine code
 
+**Note**: I plan to enhance discovery in a future version, but for now program names must be a letter besides A that's not in use by another program (the NAME attribute in the program's code will determine what to display as the real name in the rEVOluTion menu but programs are only discovered if their alias is a letter).
+
 ### Persistent storage
 
 Since file I/O is broken, use TI's list API:
