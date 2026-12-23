@@ -4,11 +4,13 @@ CODE=bytearray([0x55,0x20,0x70,0x47])
 
 def DRAW():
   import gc
-  from A import fb_start,fb_stop,safe_gc
+  import _R
   from ti_system import get_key,wait_key
-  from time import sleep
+  import time
 
-  safe_gc()
+  if not _R.boot():return
+
+  _R.safe_gc()
   gc.enable()
   fb=None;W=0
   for w in [240,160,80]:
@@ -51,14 +53,14 @@ def DRAW():
   fx,fy=pfood()
   fcell(fx,fy,0x00,0xF8)
 
-  ba=fb_start(fb)
+  ba=_R.fb_start(fb)
 
   K_UP=25;K_DN=34;K_LT=24;K_RT=26;K_CLR=45
   spd=0.10
 
   try:
     while True:
-      sleep(spd)
+      time.sleep(spd)
       k=get_key(0)
       if k==K_CLR:score=-1;break
       if k==K_UP and ddy!=1:ddx=0;ddy=-1
@@ -83,7 +85,7 @@ def DRAW():
         tc,tr=snake.pop()
         fcell(tc,tr,0,0)
   finally:
-    fb_stop()
+    _R.fb_stop()
 
   del fb
   gc.enable();gc.collect()
