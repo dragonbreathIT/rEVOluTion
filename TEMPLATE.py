@@ -7,11 +7,11 @@
 #      name ending in EC, e.g. SNAKEEC.py.
 #   2. Change NAME / DESC below and write your code inside DRAW().
 #   3. Transfer it to the calculator's Archive (same place as A.py
-#      and _R.py).
+#      and RV.py).
 #   4. Run it directly (prgm -> Python App -> your file), or boot
 #      rEVOluTion (run A) and select it from the menu.
 #
-#  REQUIRES: _R.py (the rEViVE runtime) must be in Archive on the
+#  REQUIRES: RV.py (the rEViVE runtime) must be in Archive on the
 #  calculator. It's included in the rEVOluTion.zip download.
 # =====================================================================
 
@@ -37,15 +37,15 @@ CODE = bytearray([0x55, 0x20, 0x70, 0x47])
 
 def DRAW():
     import gc
-    import _R
+    import RV
     from ti_draw import clear, set_color, draw_text, draw_line
     from ti_system import wait_key
 
     gc.enable()  # GC is off when launched from the menu — re-enable it
 
     # Boot the jailbreak (safe to call even if A already booted it —
-    # _R.boot() returns True immediately if already booted)
-    if not _R.boot():
+    # RV.boot() returns True immediately if already booted)
+    if not RV.boot():
         clear(); set_color(200, 0, 0)
         draw_text(10, 80, "rEViVE boot failed")
         wait_key(); return
@@ -60,16 +60,16 @@ def DRAW():
     #   draw_text(x, y, s) anchors at the TOP-LEFT of the text, so y is
     #   the top edge, not the baseline. Font is fixed, ~8-10px per char.
 
-    # --- rEViVE API (import _R) ---
-    #   _R.boot()           fire the jailbreak (3 retries), True/False
-    #   _R.run(code)        execute ARM Thumb bytearray, returns int
-    #   _R.sram_addr(buf)   physical SRAM address of a bytearray
-    #   _R.fb_start(buf)    redirect display to your framebuffer
-    #   _R.fb_stop()        restore normal display
-    #   _R.safe_gc()        GC safely (parks ARW first)
-    #   _R.arw_ok()         health check on exploit state
-    #   _R.safe_r32(addr)   read 32-bit from any address
-    #   _R.safe_w32(a, v)   write 32-bit to any address
+    # --- rEViVE API (import RV) ---
+    #   RV.boot()           fire the jailbreak (3 retries), True/False
+    #   RV.run(code)        execute ARM Thumb bytearray, returns int
+    #   RV.sram_addr(buf)   physical SRAM address of a bytearray
+    #   RV.fb_start(buf)    redirect display to your framebuffer
+    #   RV.fb_stop()        restore normal display
+    #   RV.safe_gc()        GC safely (parks ARW first)
+    #   RV.arw_ok()         health check on exploit state
+    #   RV.safe_r32(addr)   read 32-bit from any address
+    #   RV.safe_w32(a, v)   write 32-bit to any address
 
     # ---------------------------- helpers ----------------------------
 
@@ -83,29 +83,25 @@ def DRAW():
         draw_text(115, 22, text)
 
     def box(x, y, w, h, color):
-        # Filled rectangle via horizontal lines. Keep boxes small --
-        # each line is its own draw call and big fills are slow.
         set_color(*color)
         for dy in range(h):
             draw_line(x, y + dy, x + w, y + dy)
 
     def erase_text(x, y, text):
-        # "Erase" by redrawing the same text in white -- much faster
-        # than clearing and repainting the whole screen.
         set_color(255, 255, 255)
         draw_text(x, y, text)
 
     # ------------------------- initial screen ------------------------
 
-    gc.collect()                 # free memory before drawing
-    clear()                      # clear to white
+    gc.collect()
+    clear()
     title("My Program")
 
     msg = "Hello from my program!"
     set_color(0, 0, 0)
     draw_text(14, 60, msg)
 
-    set_color(120, 120, 120)     # gray key hints along the bottom
+    set_color(120, 120, 120)
     draw_text(14, 204, "enter:action   clear:exit")
 
     # ---------------------------- input loop -------------------------
@@ -125,10 +121,10 @@ def DRAW():
         k = wait_key()
 
         if k == K_CLR:
-            return               # exit back to the launcher
+            return
 
         if k == K_ENT:
-            erase_text(14, 60, msg)       # wipe the current line...
+            erase_text(14, 60, msg)
             msg = "You pressed enter!"
             set_color(0, 0, 0)
-            draw_text(14, 60, msg)        # ...and draw the new one
+            draw_text(14, 60, msg)
