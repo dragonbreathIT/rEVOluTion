@@ -3,7 +3,8 @@
 **The first public jailbreak for the TI-84 Evo.**
 
 > *"Some humans make technology. Others use it. Others make it their own."*
->
+
+
 > *Looking for how to use rEVOluTion? View the "USAGE.md" file.*
 
 rEVOluTion achieves native ARM Cortex-M33 code execution on the TI-84 Evo through a pure-Python exploit chain. It doesn't use hardware modification, USB exploits, or bootloader patches. It's just a Python program run from the calculator's normal program menu.
