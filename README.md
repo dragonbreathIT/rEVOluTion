@@ -13,7 +13,11 @@ calculator's normal program menu.
  · [Install guide](docs/INSTALL.md)
  · [Write your first program](docs/GETTING_STARTED.md)
 
-![rEVOluTion menu](images/MENU.png)
+<p align="center">
+  <img src="images/MENU.png" alt="rEVOluTion menu" width="48%">
+  &nbsp;
+  <img src="images/SNAKE.png" alt="Snake in rEVOluTion" width="48%">
+</p>
 
 ## What it does
 
