@@ -1,30 +1,58 @@
 # Contributing to rEVOluTion
 
+Thanks for your interest in rEVOluTion! This is an early-stage jailbreak for
+brand-new hardware, so reports, requests, and programs from the community are
+all genuinely helpful.
+
 ## Bug Reports
 
-If you encounter a bug while using rEVOluTion (which is highly expected due to its early stage in development), please report it using the **bug** label in the **Issues** tab rather than direct contact. It may take multiple days for your report to be viewed and fixed.
+Bugs are expected at this stage. Please report them with the **bug** label in
+the [**Issues**](../../issues) tab rather than by direct contact — it may take
+a few days for a report to be seen and fixed.
 
-When filing a bug report, please include:
-- What you were doing when the bug occurred
-- The error screen / crash report (press `[enter]` on the error screen to expand it)
-- Your calculator model and OS version if known
+Include:
+- What you were doing when it happened
+- The error / crash report (press `[enter]` on the error screen to expand it)
+- Your calculator model and OS version, if known
+
+## Testing
+
+Running the demos on a real Evo and reporting what works (or doesn't) is one of
+the most useful things you can do right now. Note your OS version — behavior can
+differ between firmware revisions.
 
 ## Feature Requests
 
-Feature requests are welcome and extremely appreciated! Open an issue with the **enhancement** label and describe what you'd like to see. Keep in mind the hardware constraints of the TI-84 Evo as not everything is possible with ~80K of free RAM and MicroPython.
+Very welcome. Open an issue with the **enhancement** label and describe what
+you'd like to see. Keep the hardware in mind — not everything is possible with
+~80K of free RAM and MicroPython.
 
 ## Code Contributions
 
-At this time, code contributions are **not accepted**. rEVOluTion is in active early development and the codebase changes rapidly. This may change in the future.
+Not accepted at this time. rEVOluTion is in active early development and the
+codebase changes too fast to take outside PRs. This will likely change once
+things stabilize.
 
 ## Writing Programs
 
-Want to write your own programs for rEVOluTion? See the [**Writing Programs**](https://github.com/dragonbreathIT/rEVOluTion/blob/main/README.md#writing-programs-for-revolution) section in the README. Programs are discovered automatically so just follow the naming convention and include a `CODE` attribute.
+Want to build something that runs on rEVOluTion? Start here:
+
+- **[TEMPLATE.py](TEMPLATE.py)** — a commented skeleton to copy and edit
+- **[docs/GETTING_STARTED.md](docs/GETTING_STARTED.md)** — your first program in 5 minutes
+- **[docs/CREATEUI.md](docs/CREATEUI.md)** — drawing / UI API reference
+- **[docs/FRAMEBUFFER.md](docs/FRAMEBUFFER.md)** — direct pixel control
+
+Programs are discovered automatically: name the file a single unused letter
+(B–Z) or with an `EC` suffix, and include a `CODE` attribute. See the
+[Write your own](README.md#write-your-own) section of the README for the full
+contract.
 
 ## Security
 
-If you discover a security-related issue with the exploit chain, please report it via Issues. This is a jailbreak for a calculator — responsible disclosure to TI is not expected.
+Found an issue in the exploit chain itself? Report it via Issues. This is a
+calculator jailbreak — responsible disclosure to TI is not expected.
 
-## Report & Request Processing
+## Review Times
 
-Please allow 1 to 7 days for review. If I decide not to implement a requested feature, I'll follow up with the reasoning behind the decision and share ideas on how you might still accomplish your core goal.
+Please allow 1–7 days for review. If I decide not to implement a request, I'll
+follow up with the reasoning and suggest other ways you might reach your goal.
