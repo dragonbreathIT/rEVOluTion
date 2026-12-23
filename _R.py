@@ -1,4 +1,4 @@
-# R.py - rEViVE runtime module for the TI-84 Evo
+# _R.py - rEViVE runtime module for the TI-84 Evo
 # Shared jailbreak + native code execution for standalone programs
 # by Isaiah Tucker
 import gc,sys
@@ -193,4 +193,4 @@ def boot():
   return False
 
 def status():
-  return "R v"+str(VERSION)+(" OK" if _booted else " NOT BOOTED")
+  return "v"+str(VERSION)+(" OK" if _booted else " NOT BOOTED")
