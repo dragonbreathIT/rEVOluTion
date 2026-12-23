@@ -79,14 +79,14 @@ ORANGE = 0xFD20
 
 ## API Reference
 
-These functions are in the `_R` module (rEViVE runtime). Import with `import _R`.
+These functions are in the `RV` module (rEViVE runtime). Import with `import RV`.
 
-### `_R.fb_start(buf, center=True)`
+### `RV.fb_start(buf, center=True)`
 
 Redirect the display to your buffer.
 
 ```python
-_R.fb_start(buf, center=True)
+RV.fb_start(buf, center=True)
 ```
 
 **Parameters:**
@@ -96,27 +96,27 @@ _R.fb_start(buf, center=True)
 **Returns:** The buffer's SRAM address (useful for native code).
 
 **What it does internally:**
-1. Finds the buffer's physical SRAM address via `_R.sram_addr()`
+1. Finds the buffer's physical SRAM address via `RV.sram_addr()`
 2. Saves the original UPBASE value
 3. Writes the buffer's address (adjusted for centering) into LCDC UPBASE
 4. The DMA immediately starts reading from your buffer
 
-### `_R.fb_stop()`
+### `RV.fb_stop()`
 
 Restore the original display.
 
 ```python
-_R.fb_stop()
+RV.fb_stop()
 ```
 
 Writes the saved original UPBASE value back to the LCDC register. The firmware's normal display resumes. **Always call this when done** — if you don't, the display stays pointed at your buffer, which gets freed when your program exits, causing display corruption.
 
-### `_R.sram_addr(buf)`
+### `RV.sram_addr(buf)`
 
 Get the physical SRAM address of a Python bytearray's data.
 
 ```python
-addr = _R.sram_addr(buf)
+addr = RV.sram_addr(buf)
 ```
 
 Reads the `items` pointer at offset +12 of the bytearray's internal MicroPython object structure. This is the address where the actual data bytes live in SRAM.
@@ -130,7 +130,7 @@ The Python heap can't allocate the full 153,600 bytes for a 320×240 buffer. The
 ```python
 import gc
 
-gc.collect()  # or _R.safe_gc() if jailbreak active
+gc.collect()  # or RV.safe_gc() if jailbreak active
 
 for w in (240, 160, 80):
     try:
@@ -213,15 +213,15 @@ The native code can find the buffer address by reading it from the Python bytear
 For animated programs (games, demos), use this pattern:
 
 ```python
-import _R
+import RV
 import time
 from ti_system import get_key
 import gc
 
-if not _R.boot():
+if not RV.boot():
     raise RuntimeError("rEViVE boot failed")
 
-_R.safe_gc()
+RV.safe_gc()
 gc.enable()  # GC is off after safe_gc — re-enable it
 
 # Allocate buffer
@@ -236,7 +236,7 @@ W = len(buf) // 480
 
 # Your init code here (clear buffer, set up game state, etc.)
 
-_R.fb_start(buf)
+RV.fb_start(buf)
 try:
     while True:
         # 1. Check input
@@ -254,12 +254,12 @@ try:
         # 4. Sleep to control frame rate
         time.sleep(0.05)  # ~20 FPS
 finally:
-    _R.fb_stop()
+    RV.fb_stop()
 ```
 
 **Key points:**
-- Call `_R.boot()` first — this fires the jailbreak (3 retries, returns True/False)
-- Call `gc.enable()` after `_R.safe_gc()` — it disables GC, and without re-enabling it your program will run out of memory
+- Call `RV.boot()` first — this fires the jailbreak (3 retries, returns True/False)
+- Call `gc.enable()` after `RV.safe_gc()` — it disables GC, and without re-enabling it your program will run out of memory
 - Use `get_key(0)` for non-blocking input (returns 0 if no key pressed)
 - Write pixels directly to `buf` — the LCDC reads from it continuously via DMA, so changes appear on screen in real time
 - Always wrap the loop in `try/finally` to ensure `fb_stop()` runs on exit
@@ -274,11 +274,11 @@ NAME = "Gradient"
 CODE = bytearray(b'\x00\xBF\x70\x47')  # NOP + return
 
 def DRAW():
-    import _R
+    import RV
     import gc
 
-    if not _R.boot(): return
-    _R.safe_gc()
+    if not RV.boot(): return
+    RV.safe_gc()
     gc.enable()
 
     # Allocate buffer
@@ -304,10 +304,10 @@ def DRAW():
             buf[off + 1] = hi
 
     # Display it
-    _R.fb_start(buf)
+    RV.fb_start(buf)
     from ti_system import wait_key
     wait_key()
-    _R.fb_stop()
+    RV.fb_stop()
 ```
 
 ---
@@ -319,13 +319,13 @@ NAME = "Snake"
 CODE = bytearray(b'\x00\xBF\x70\x47')
 
 def DRAW():
-    import _R
+    import RV
     from ti_system import get_key
     import time
     import gc
 
-    if not _R.boot(): return
-    _R.safe_gc()
+    if not RV.boot(): return
+    RV.safe_gc()
     gc.enable()
 
     for w in (240, 160, 80):
@@ -373,7 +373,7 @@ def DRAW():
     block(food[0], food[1], RED)
     block(snake[0][0], snake[0][1], GREEN)
 
-    _R.fb_start(buf)
+    RV.fb_start(buf)
 
     delay = 0.15
     try:
@@ -405,33 +405,33 @@ def DRAW():
 
             time.sleep(delay)
     finally:
-        _R.fb_stop()
+        RV.fb_stop()
 ```
 
 ---
 
 ## Important notes
 
-### Always call `_R.fb_stop()`
+### Always call `RV.fb_stop()`
 
-If your program exits without calling `_R.fb_stop()`, the display stays pointing to your buffer's SRAM address. When the buffer is garbage-collected, the display shows random SRAM data. Use try/finally:
+If your program exits without calling `RV.fb_stop()`, the display stays pointing to your buffer's SRAM address. When the buffer is garbage-collected, the display shows random SRAM data. Use try/finally:
 
 ```python
-_R.fb_start(buf)
+RV.fb_start(buf)
 try:
     # your rendering loop
     pass
 finally:
-    _R.fb_stop()
+    RV.fb_stop()
 ```
 
 ### Memory pressure
 
-The framebuffer takes a large chunk of heap. Call `_R.safe_gc()` before allocating. Keep other allocations minimal during rendering. If you need a large computation buffer alongside the framebuffer, do computation first, free the buffer, then allocate the framebuffer.
+The framebuffer takes a large chunk of heap. Call `RV.safe_gc()` before allocating. Keep other allocations minimal during rendering. If you need a large computation buffer alongside the framebuffer, do computation first, free the buffer, then allocate the framebuffer.
 
 ### Edge noise
 
-When the buffer is narrower than 320 columns (which it usually is), the LCDC reads neighboring SRAM for the border columns. This shows as noise/static on the left and right edges. The `center=True` parameter in `_R.fb_start` centers the visible content, pushing the noise to the edges.
+When the buffer is narrower than 320 columns (which it usually is), the LCDC reads neighboring SRAM for the border columns. This shows as noise/static on the left and right edges. The `center=True` parameter in `RV.fb_start` centers the visible content, pushing the noise to the edges.
 
 ### `use_buffer()` / `paint_buffer()` don't work
 
