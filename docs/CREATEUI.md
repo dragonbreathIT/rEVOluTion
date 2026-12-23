@@ -462,7 +462,7 @@ else:
 
 ## UI Helper Functions
 
-These functions are defined in `A.py` and available to programs that import from it. They provide consistent styling.
+These functions are defined in `A.py` (the launcher) and available to programs that are launched from the rEVOluTion menu. For standalone programs using `_R` directly, these are not available — use `ti_draw` and `ti_system` directly instead.
 
 ### Screen Setup
 
@@ -538,26 +538,51 @@ _wait_quit()   # Returns True on Enter, False on Mode/Clear
 
 ## Program Structure
 
-Every rEVOluTion program needs at minimum:
+There are two ways to write a rEVOluTion program:
+
+### Option 1: Standalone (recommended for new programs)
+
+Your program imports `_R` (the rEViVE runtime) directly, calls `_R.boot()` to fire the jailbreak, and runs on its own. No launcher needed.
 
 ```python
-NAME = "My Program"
-CODE = bytearray(b'\x00\xBF')   # minimum valid CODE
+import _R
+from ti_draw import clear, set_color, draw_text
+from ti_system import wait_key
+
+if not _R.boot():
+    # boot failed — show error and exit
+    clear(); set_color(200, 0, 0)
+    draw_text(10, 80, "rEViVE boot failed")
+    wait_key()
+else:
+    clear()
+    set_color(0, 0, 0)
+    draw_text(10, 50, "Hello from my program!")
+    wait_key()
 ```
 
-### Full Template
+The user runs this directly: `prgm -> Python App -> click your file`. No A.py needed.
+
+### Option 2: Launcher-compatible (shows up in the rEVOluTion menu)
+
+If you also want your program to appear in the rEVOluTion launcher menu, add the `NAME`, `CODE`, and `DRAW()` attributes. The launcher discovers programs by scanning for these.
 
 ```python
 NAME = "My Program"
-
-CODE = bytearray(b'\x00\xBF\x70\x47')  # NOP + BX LR (return immediately)
+CODE = bytearray([0x55, 0x20, 0x70, 0x47])  # leave as-is
 
 def DRAW():
     import gc
-    gc.enable()  # GC is OFF when DRAW() is called — re-enable it
+    import _R
+    gc.enable()  # GC is OFF when DRAW() is called from the launcher
 
-    from ti_draw import clear, set_color, draw_text, draw_line
+    from ti_draw import clear, set_color, draw_text
     from ti_system import wait_key
+
+    if not _R.boot():
+        clear(); set_color(200, 0, 0)
+        draw_text(10, 80, "rEViVE boot failed")
+        wait_key(); return
 
     clear()
     set_color(0, 0, 0)
@@ -566,20 +591,33 @@ def DRAW():
     wait_key()
 ```
 
-> **Important:** The rEVOluTion launcher disables garbage collection before calling your DRAW() function. Call `gc.enable()` at the top of DRAW(), or call `gc.collect()` periodically in long-running programs. Without this, your program will eventually run out of memory and crash.
+> **Important:** When launched from the rEVOluTion menu, GC is disabled before DRAW() is called. Call `gc.enable()` at the top of DRAW(), or call `gc.collect()` periodically. Without this, long-running programs will run out of memory.
 
-### Required Attributes
+### Launcher-compatible Attributes
 
 | Attribute | Type                  | Purpose                        |
 |-----------|-----------------------|--------------------------------|
 | `NAME`    | `str`                 | Display name in the menu       |
-| `CODE`    | `bytearray` or `bytes`| Program identifier (required)  |
+| `CODE`    | `bytearray` or `bytes`| Program identifier (required by launcher) |
+| `DESC`    | `str`                 | Status bar description (optional) |
+| `DRAW`    | `function`            | Called by the launcher to run your program |
 
-### Optional Attributes
+### rEViVE API (`_R`)
 
-| Attribute | Type       | Purpose                              |
-|-----------|------------|--------------------------------------|
-| `DRAW`    | `function` | Called after CODE runs — your main UI|
+`_R.py` is a shared module in the calculator's Archive. It contains the full jailbreak exploit and exposes:
+
+| Function | Purpose |
+|----------|---------|
+| `_R.boot()` | Fire the jailbreak (3 retries). Returns `True`/`False` |
+| `_R.run(code)` | Execute ARM Thumb `bytearray` natively. Returns int result |
+| `_R.sram_addr(buf)` | Get the physical SRAM address of a `bytearray` |
+| `_R.fb_start(buf)` | Redirect display DMA to your framebuffer |
+| `_R.fb_stop()` | Restore normal display |
+| `_R.safe_gc()` | Garbage collect safely (parks ARW first) |
+| `_R.arw_ok()` | Health check on the exploit state |
+| `_R.safe_r32(addr)` | Read 32-bit value from any address |
+| `_R.safe_w32(addr, val)` | Write 32-bit value to any address |
+| `_R.VERSION` | ABI version number (currently 1) |
 
 ### Naming Convention
 
