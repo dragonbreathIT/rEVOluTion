@@ -6,43 +6,61 @@ You should already have rEVOluTion installed — if not, do
 
 ## The fastest possible program
 
-A rEVOluTion program is just a Python file with three attributes and a `DRAW()`
-function. Here's the whole thing:
+A rEVOluTion program is just a Python file that imports `_R` (the rEViVE runtime).
+Here's the simplest standalone version:
+
+```python
+import _R
+from ti_draw import clear, set_color, draw_text
+from ti_system import wait_key
+
+_R.boot()
+clear()
+set_color(0, 0, 0)
+draw_text(60, 100, "I made this!")
+wait_key()
+```
+
+That's it. Run it directly: **[prgm] → Python App → your file → [enter]**.
+
+If you also want it to show up in the rEVOluTion launcher menu, add `NAME`, `CODE`,
+and wrap your code in `DRAW()`:
 
 ```python
 NAME = "Hi"                                  # name in the menu
-DESC = "My first program"                    # line in the status bar
+DESC = "My first program"                    # status bar text
 CODE = bytearray([0x55, 0x20, 0x70, 0x47])   # leave this exactly as-is
 
 def DRAW():
+    import _R
     from ti_draw import clear, set_color, draw_text
     from ti_system import wait_key
+    if not _R.boot(): return
     clear()
     set_color(0, 0, 0)
     draw_text(60, 100, "I made this!")
     wait_key()
 ```
 
-That's a complete, working program. Here's what each piece does:
+Here's what each piece does:
 
-- **`NAME` / `DESC`** — what shows up in the launcher's menu.
-- **`CODE`** — a tiny chunk of ARM machine code the launcher checks for. You
-  don't need to understand it or write native code; just leave the stub there.
-- **`DRAW()`** — your program. The launcher calls it when you pick your program
-  from the menu.
+- **`import _R`** — loads the rEViVE runtime (the jailbreak engine).
+- **`_R.boot()`** — fires the exploit (3 retries). Returns True on success.
+- **`NAME` / `CODE`** — only needed if you want the launcher to list your program.
+  `CODE` is a tiny ARM stub; leave it as-is.
+- **`DRAW()`** — the launcher calls this when you pick your program from the menu.
 - **`clear()`** wipes the screen, **`set_color`** picks a color, **`draw_text`**
-  draws, and **`wait_key()`** pauses until you press a key (otherwise the
-  program would end instantly and snap back to the menu).
+  draws, and **`wait_key()`** pauses until you press a key.
 
 ## Get it on the calculator
 
 1. Save the file as a **single unused letter** — `C.py` works (A is the
    launcher; B, G, I are the examples).
-2. Send it with TI Connect Evo, exactly like you sent A.py. Put it in
+2. Send it with TI Connect Evo, exactly like you sent A.py and _R.py. Put it in
    **Archive**.
-3. Boot rEVOluTion (run `A`). If your program isn't in the list yet, press
-   **2nd** to rescan.
-4. Select it, press **[enter]** — and there's your text on screen.
+3. Run it directly (**[prgm] → Python App → C**), or boot rEVOluTion (run `A`)
+   and select it from the menu. Press **2nd** in the menu to rescan after adding files.
+4. Press **[enter]** — and there's your text on screen.
 
 🎉 You just wrote a jailbreak program.
 
