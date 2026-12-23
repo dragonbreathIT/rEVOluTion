@@ -4,7 +4,7 @@ on:
   push:
     paths:
       - 'A.py'
-      - '_R.py'
+      - 'RV.py'
 
 jobs:
   build:
@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Build zip
-        run: zip rEVOluTion.zip A.py _R.py
+        run: zip rEVOluTion.zip A.py RV.py
 
       - name: Commit updated zip
         run: |
