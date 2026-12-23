@@ -4,17 +4,16 @@ CODE=bytearray([0x55,0x20,0x70,0x47])
 
 def DRAW():
   import gc
-  import _R
+  import RV
   from ti_draw import draw_text,clear,set_color,draw_line
   from ti_system import wait_key
 
-  if not _R.boot():
+  if not RV.boot():
     clear();set_color(200,0,0)
     draw_text(10,80,"rEViVE boot failed");wait_key();return
 
   def rd32(addr):
-    """Read 32-bit from any address (not just SRAM)"""
-    return _R.safe_r32(addr)
+    return RV.safe_r32(addr)
 
   clear()
   set_color(0,0,0)
@@ -28,7 +27,6 @@ def DRAW():
     draw_text(130,y,str(val)[:24])
     y+=18
 
-  # CPUID
   try:
     cpuid=rd32(0xE000ED00)
     row("CPUID",hex(cpuid))
@@ -42,10 +40,8 @@ def DRAW():
   except Exception as e:
     row("CPUID",str(e)[:20],(200,40,40))
 
-  # SRAM
   row("SRAM","3x512K = 1.5MB")
 
-  # Free RAM
   gc.collect()
   try:
     f=gc.mem_free()
@@ -56,7 +52,6 @@ def DRAW():
   except:
     row("Heap free","unavailable",(200,40,40))
 
-  # Alloc test
   try:
     gc.collect()
     mx=0
@@ -73,14 +68,12 @@ def DRAW():
   except:
     row("Max alloc","test failed",(200,40,40))
 
-  # ARW
-  ok=_R.arw_ok()
+  ok=RV.arw_ok()
   if ok:
     row("ARW","active",(0,140,0))
   else:
     row("ARW","CORRUPT",(200,40,40))
 
-  # MPU
   try:
     mpu=rd32(0xE000ED94)
     if mpu&1:
@@ -90,10 +83,8 @@ def DRAW():
   except Exception as e:
     row("MPU",str(e)[:20],(200,40,40))
 
-  # rEViVE
-  row("rEViVE",_R.status())
+  row("rEViVE",RV.status())
 
-  # Display
   row("Display","320x240 RGB565")
   row("Draw area","320x210")
 
