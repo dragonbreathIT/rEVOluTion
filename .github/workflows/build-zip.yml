@@ -1,0 +1,26 @@
+name: Build rEVOluTion.zip
+
+on:
+  push:
+    paths:
+      - 'A.py'
+      - '_R.py'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build zip
+        run: zip rEVOluTion.zip A.py _R.py
+
+      - name: Commit updated zip
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add rEVOluTion.zip
+          git diff --cached --quiet || git commit -m "Rebuild rEVOluTion.zip"
+          git push
