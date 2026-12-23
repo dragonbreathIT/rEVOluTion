@@ -79,14 +79,14 @@ ORANGE = 0xFD20
 
 ## API Reference
 
-These functions are defined in `A.py` and available to programs that import from it.
+These functions are in the `_R` module (rEViVE runtime). Import with `import _R`.
 
-### `fb_start(buf, center=True)`
+### `_R.fb_start(buf, center=True)`
 
 Redirect the display to your buffer.
 
 ```python
-fb_start(buf, center=True)
+_R.fb_start(buf, center=True)
 ```
 
 **Parameters:**
@@ -96,27 +96,27 @@ fb_start(buf, center=True)
 **Returns:** The buffer's SRAM address (useful for native code).
 
 **What it does internally:**
-1. Finds the buffer's physical SRAM address via ARW (`sram_addr`)
+1. Finds the buffer's physical SRAM address via `_R.sram_addr()`
 2. Saves the original UPBASE value
 3. Writes the buffer's address (adjusted for centering) into LCDC UPBASE
 4. The DMA immediately starts reading from your buffer
 
-### `fb_stop()`
+### `_R.fb_stop()`
 
 Restore the original display.
 
 ```python
-fb_stop()
+_R.fb_stop()
 ```
 
 Writes the saved original UPBASE value back to the LCDC register. The firmware's normal display resumes. **Always call this when done** — if you don't, the display stays pointed at your buffer, which gets freed when your program exits, causing display corruption.
 
-### `sram_addr(buf)`
+### `_R.sram_addr(buf)`
 
 Get the physical SRAM address of a Python bytearray's data.
 
 ```python
-addr = sram_addr(buf)
+addr = _R.sram_addr(buf)
 ```
 
 Reads the `items` pointer at offset +12 of the bytearray's internal MicroPython object structure. This is the address where the actual data bytes live in SRAM.
@@ -130,7 +130,7 @@ The Python heap can't allocate the full 153,600 bytes for a 320×240 buffer. The
 ```python
 import gc
 
-gc.collect()  # or safe_gc() if jailbreak active
+gc.collect()  # or _R.safe_gc() if jailbreak active
 
 for w in (240, 160, 80):
     try:
@@ -213,12 +213,15 @@ The native code can find the buffer address by reading it from the Python bytear
 For animated programs (games, demos), use this pattern:
 
 ```python
+import _R
 import time
 from ti_system import get_key
-from A import fb_start, fb_stop, safe_gc
 import gc
 
-safe_gc()
+if not _R.boot():
+    raise RuntimeError("rEViVE boot failed")
+
+_R.safe_gc()
 gc.enable()  # GC is off after safe_gc — re-enable it
 
 # Allocate buffer
@@ -233,7 +236,7 @@ W = len(buf) // 480
 
 # Your init code here (clear buffer, set up game state, etc.)
 
-fb_start(buf)
+_R.fb_start(buf)
 try:
     while True:
         # 1. Check input
@@ -251,11 +254,12 @@ try:
         # 4. Sleep to control frame rate
         time.sleep(0.05)  # ~20 FPS
 finally:
-    fb_stop()
+    _R.fb_stop()
 ```
 
 **Key points:**
-- Call `gc.enable()` after `safe_gc()` — the launcher disables GC, and without it your program will run out of memory
+- Call `_R.boot()` first — this fires the jailbreak (3 retries, returns True/False)
+- Call `gc.enable()` after `_R.safe_gc()` — it disables GC, and without re-enabling it your program will run out of memory
 - Use `get_key(0)` for non-blocking input (returns 0 if no key pressed)
 - Write pixels directly to `buf` — the LCDC reads from it continuously via DMA, so changes appear on screen in real time
 - Always wrap the loop in `try/finally` to ensure `fb_stop()` runs on exit
@@ -270,11 +274,12 @@ NAME = "Gradient"
 CODE = bytearray(b'\x00\xBF\x70\x47')  # NOP + return
 
 def DRAW():
-    from A import fb_start, fb_stop, safe_gc
+    import _R
     import gc
 
-    safe_gc()
-    gc.enable()  # GC is off after safe_gc — re-enable for long-running code
+    if not _R.boot(): return
+    _R.safe_gc()
+    gc.enable()
 
     # Allocate buffer
     for w in (240, 160, 80):
@@ -299,10 +304,10 @@ def DRAW():
             buf[off + 1] = hi
 
     # Display it
-    fb_start(buf)
+    _R.fb_start(buf)
     from ti_system import wait_key
     wait_key()
-    fb_stop()
+    _R.fb_stop()
 ```
 
 ---
@@ -314,13 +319,14 @@ NAME = "Snake"
 CODE = bytearray(b'\x00\xBF\x70\x47')
 
 def DRAW():
-    from A import fb_start, fb_stop, safe_gc
+    import _R
     from ti_system import get_key
     import time
     import gc
 
-    safe_gc()
-    gc.enable()  # GC is off after safe_gc — re-enable for long-running code
+    if not _R.boot(): return
+    _R.safe_gc()
+    gc.enable()
 
     for w in (240, 160, 80):
         try:
@@ -352,8 +358,12 @@ def DRAW():
     # Init
     snake = [(GW // 2, GH // 2)]
     dx, dy = 1, 0
-    import random
-    food = (random.randint(0, GW-1), random.randint(0, GH-1))
+    # LCG random — `random` module may not exist on the Evo
+    seed = [37]
+    def rng(mx):
+        seed[0] = (seed[0] * 1103515245 + 12345) & 0x7FFFFFFF
+        return seed[0] % mx
+    food = (rng(GW), rng(GH))
     score = 0
 
     # Clear to black
@@ -363,64 +373,65 @@ def DRAW():
     block(food[0], food[1], RED)
     block(snake[0][0], snake[0][1], GREEN)
 
-    fb_start(buf)
+    _R.fb_start(buf)
 
     delay = 0.15
-    while True:
-        k = get_key(0)
-        if k == 25 and dy != 1:  dx, dy = 0, -1
-        elif k == 34 and dy != -1: dx, dy = 0, 1
-        elif k == 24 and dx != 1: dx, dy = -1, 0
-        elif k == 26 and dx != -1: dx, dy = 1, 0
-        elif k == 45: break
+    try:
+        while True:
+            k = get_key(0)
+            if k == 25 and dy != 1:  dx, dy = 0, -1
+            elif k == 34 and dy != -1: dx, dy = 0, 1
+            elif k == 24 and dx != 1: dx, dy = -1, 0
+            elif k == 26 and dx != -1: dx, dy = 1, 0
+            elif k == 45: break
 
-        hx, hy = snake[0]
-        nx, ny = (hx + dx) % GW, (hy + dy) % GH
+            hx, hy = snake[0]
+            nx, ny = (hx + dx) % GW, (hy + dy) % GH
 
-        if (nx, ny) in snake:
-            break
+            if (nx, ny) in snake:
+                break
 
-        snake.insert(0, (nx, ny))
-        block(nx, ny, GREEN)
+            snake.insert(0, (nx, ny))
+            block(nx, ny, GREEN)
 
-        if (nx, ny) == food:
-            score += 1
-            food = (random.randint(0, GW-1), random.randint(0, GH-1))
-            block(food[0], food[1], RED)
-            delay = max(0.05, delay - 0.01)
-        else:
-            tail = snake.pop()
-            block(tail[0], tail[1], BLACK)
+            if (nx, ny) == food:
+                score += 1
+                food = (rng(GW), rng(GH))
+                block(food[0], food[1], RED)
+                delay = max(0.05, delay - 0.01)
+            else:
+                tail = snake.pop()
+                block(tail[0], tail[1], BLACK)
 
-        time.sleep(delay)
-
-    fb_stop()
+            time.sleep(delay)
+    finally:
+        _R.fb_stop()
 ```
 
 ---
 
 ## Important notes
 
-### Always call `fb_stop()`
+### Always call `_R.fb_stop()`
 
-If your program exits without calling `fb_stop()`, the display stays pointing to your buffer's SRAM address. When the buffer is garbage-collected, the display shows random SRAM data. Use try/finally:
+If your program exits without calling `_R.fb_stop()`, the display stays pointing to your buffer's SRAM address. When the buffer is garbage-collected, the display shows random SRAM data. Use try/finally:
 
 ```python
-fb_start(buf)
+_R.fb_start(buf)
 try:
     # your rendering loop
     pass
 finally:
-    fb_stop()
+    _R.fb_stop()
 ```
 
 ### Memory pressure
 
-The framebuffer takes a large chunk of heap. Call `safe_gc()` before allocating. Keep other allocations minimal during rendering. If you need a large computation buffer alongside the framebuffer, do computation first, free the buffer, then allocate the framebuffer.
+The framebuffer takes a large chunk of heap. Call `_R.safe_gc()` before allocating. Keep other allocations minimal during rendering. If you need a large computation buffer alongside the framebuffer, do computation first, free the buffer, then allocate the framebuffer.
 
 ### Edge noise
 
-When the buffer is narrower than 320 columns (which it usually is), the LCDC reads neighboring SRAM for the border columns. This shows as noise/static on the left and right edges. The `center=True` parameter in `fb_start` centers the visible content, pushing the noise to the edges.
+When the buffer is narrower than 320 columns (which it usually is), the LCDC reads neighboring SRAM for the border columns. This shows as noise/static on the left and right edges. The `center=True` parameter in `_R.fb_start` centers the visible content, pushing the noise to the edges.
 
 ### `use_buffer()` / `paint_buffer()` don't work
 
