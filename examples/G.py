@@ -4,13 +4,13 @@ CODE=bytearray([0x55,0x20,0x70,0x47])
 
 def DRAW():
   import gc
-  import _R
+  import RV
   from ti_system import get_key,wait_key
   import time
 
-  if not _R.boot():return
+  if not RV.boot():return
 
-  _R.safe_gc()
+  RV.safe_gc()
   gc.enable()
   fb=None;W=0
   for w in [240,160,80]:
@@ -53,7 +53,7 @@ def DRAW():
   fx,fy=pfood()
   fcell(fx,fy,0x00,0xF8)
 
-  ba=_R.fb_start(fb)
+  ba=RV.fb_start(fb)
 
   K_UP=25;K_DN=34;K_LT=24;K_RT=26;K_CLR=45
   spd=0.10
@@ -85,7 +85,7 @@ def DRAW():
         tc,tr=snake.pop()
         fcell(tc,tr,0,0)
   finally:
-    _R.fb_stop()
+    RV.fb_stop()
 
   del fb
   gc.enable();gc.collect()
