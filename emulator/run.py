@@ -658,11 +658,14 @@ def main():
                 # Search in the target file's directory
                 programs = discover_programs(os.path.dirname(os.path.abspath(target_file)))
         else:
-            # Search in emulator directory and examples/
+            # Search in emulator dir, then local examples/ and repo-root examples/
             programs = discover_programs()
-            examples_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "examples")
-            if os.path.isdir(examples_dir):
-                programs += discover_programs(examples_dir)
+            emu_dir = os.path.dirname(os.path.abspath(__file__))
+            for edir in [os.path.join(emu_dir, "examples"),
+                         os.path.join(emu_dir, "..", "examples")]:
+                edir = os.path.normpath(edir)
+                if os.path.isdir(edir):
+                    programs += discover_programs(edir)
 
         # Run menu
         menu_loop(programs)
