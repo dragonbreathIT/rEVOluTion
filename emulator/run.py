@@ -262,32 +262,32 @@ def stub_A_module():
     sys.modules["A"] = stub
     log.debug("Stub A module registered (full jailbreak emulation)")
 
-    # Also register as _R so standalone programs can import _R
-    stub_R = types.ModuleType("_R")
-    stub_R.VERSION = 1
-    stub_R.boot = lambda: True
-    stub_R.run = _run
-    stub_R.sram_addr = _sram_addr
-    stub_R.arw_ok = lambda: True
-    stub_R.safe_gc = _safe_gc
-    stub_R.fb_start = _fb_start
-    stub_R.fb_stop = _fb_stop
-    stub_R.safe_r32 = lambda addr: _r32(None, addr - _arw_state["base"])
-    stub_R.safe_w32 = lambda addr, val: None
-    stub_R.safe_r8 = lambda addr: 0
-    stub_R.safe_w8 = lambda addr, val: None
-    stub_R.r32 = _r32
-    stub_R.w32 = _w32
-    stub_R._pk = lambda: None
-    stub_R._upk = lambda: None
-    stub_R._arw = stub._arw
-    stub_R._m = stub._m
-    stub_R._hdr = 0
-    stub_R._cba = 0x200F0000
-    stub_R._fb_state = _fb_state
-    stub_R.status = lambda: "v1 OK"
-    sys.modules["_R"] = stub_R
-    log.debug("Stub _R module registered (rEViVE emulation)")
+    # Also register as RV so standalone programs can import RV
+    stub_R = types.ModuleType("RV")
+    stubRV.VERSION = 1
+    stubRV.boot = lambda: True
+    stubRV.run = _run
+    stubRV.sram_addr = _sram_addr
+    stubRV.arw_ok = lambda: True
+    stubRV.safe_gc = _safe_gc
+    stubRV.fb_start = _fb_start
+    stubRV.fb_stop = _fb_stop
+    stubRV.safe_r32 = lambda addr: _r32(None, addr - _arw_state["base"])
+    stubRV.safe_w32 = lambda addr, val: None
+    stubRV.safe_r8 = lambda addr: 0
+    stubRV.safe_w8 = lambda addr, val: None
+    stubRV.r32 = _r32
+    stubRV.w32 = _w32
+    stubRV._pk = lambda: None
+    stubRV._upk = lambda: None
+    stubRV._arw = stub._arw
+    stubRV._m = stub._m
+    stubRV._hdr = 0
+    stubRV._cba = 0x200F0000
+    stubRV._fb_state = _fb_state
+    stubRV.status = lambda: "v1 OK"
+    sys.modules["RV"] = stub_R
+    log.debug("Stub RV module registered (rEViVE emulation)")
 
 # ── Program discovery ──
 def discover_programs(search_dir=None):
