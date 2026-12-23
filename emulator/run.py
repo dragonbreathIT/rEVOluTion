@@ -263,30 +263,30 @@ def stub_A_module():
     log.debug("Stub A module registered (full jailbreak emulation)")
 
     # Also register as RV so standalone programs can import RV
-    stub_R = types.ModuleType("RV")
-    stubRV.VERSION = 1
-    stubRV.boot = lambda: True
-    stubRV.run = _run
-    stubRV.sram_addr = _sram_addr
-    stubRV.arw_ok = lambda: True
-    stubRV.safe_gc = _safe_gc
-    stubRV.fb_start = _fb_start
-    stubRV.fb_stop = _fb_stop
-    stubRV.safe_r32 = lambda addr: _r32(None, addr - _arw_state["base"])
-    stubRV.safe_w32 = lambda addr, val: None
-    stubRV.safe_r8 = lambda addr: 0
-    stubRV.safe_w8 = lambda addr, val: None
-    stubRV.r32 = _r32
-    stubRV.w32 = _w32
-    stubRV._pk = lambda: None
-    stubRV._upk = lambda: None
-    stubRV._arw = stub._arw
-    stubRV._m = stub._m
-    stubRV._hdr = 0
-    stubRV._cba = 0x200F0000
-    stubRV._fb_state = _fb_state
-    stubRV.status = lambda: "v1 OK"
-    sys.modules["RV"] = stub_R
+    stub_rv = types.ModuleType("RV")
+    stub_rv.VERSION = 1
+    stub_rv.boot = lambda: True
+    stub_rv.run = _run
+    stub_rv.sram_addr = _sram_addr
+    stub_rv.arw_ok = lambda: True
+    stub_rv.safe_gc = _safe_gc
+    stub_rv.fb_start = _fb_start
+    stub_rv.fb_stop = _fb_stop
+    stub_rv.safe_r32 = lambda addr: _r32(None, addr - _arw_state["base"])
+    stub_rv.safe_w32 = lambda addr, val: None
+    stub_rv.safe_r8 = lambda addr: 0
+    stub_rv.safe_w8 = lambda addr, val: None
+    stub_rv.r32 = _r32
+    stub_rv.w32 = _w32
+    stub_rv._pk = lambda: None
+    stub_rv._upk = lambda: None
+    stub_rv._arw = stub._arw
+    stub_rv._m = stub._m
+    stub_rv._hdr = 0
+    stub_rv._cba = 0x200F0000
+    stub_rv._fb_state = _fb_state
+    stub_rv.status = lambda: "v1 OK"
+    sys.modules["RV"] = stub_rv
     log.debug("Stub RV module registered (rEViVE emulation)")
 
 # ── Program discovery ──
