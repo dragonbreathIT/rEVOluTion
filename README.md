@@ -13,7 +13,7 @@ calculator's normal program menu.
  · [Install guide](docs/INSTALL.md)
  · [Write your first program](docs/GETTING_STARTED.md)
 
-![rEVOluTion menu](assets/menu.png)
+![rEVOluTion menu](images/MENU.png)
 
 ## What it does
 
@@ -65,7 +65,7 @@ def DRAW():
   Thumb. (The stub above is `movs r0,#85; bx lr` — it only needs to exist for
   the launcher to list you.)
 
-Start from **[TEMPLATE.py](TEMPLATE.py)**, follow
+Start from **[TEMPLATE.py](../TEMPLATE.py)**, follow
 **[docs/GETTING_STARTED.md](docs/GETTING_STARTED.md)**, and see
 **[docs/CREATEUI.md](docs/CREATEUI.md)** (drawing/UI API) and
 **[docs/FRAMEBUFFER.md](docs/FRAMEBUFFER.md)** (direct pixel control).
@@ -99,9 +99,6 @@ A four-stage, pure-Python chain — each stage builds the primitive the next nee
    ARM Thumb.
 4. **LCDC UPBASE redirect** — pointing the LCD controller's framebuffer
    register at a Python-owned buffer gives direct, pixel-level display control.
-
-**Full technical writeup — every stage with code, object layouts and register
-details: [docs/TECHNICAL.md](docs/TECHNICAL.md).**
 
 ## Hardware
 
