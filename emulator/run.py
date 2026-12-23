@@ -262,6 +262,33 @@ def stub_A_module():
     sys.modules["A"] = stub
     log.debug("Stub A module registered (full jailbreak emulation)")
 
+    # Also register as _R so standalone programs can import _R
+    stub_R = types.ModuleType("_R")
+    stub_R.VERSION = 1
+    stub_R.boot = lambda: True
+    stub_R.run = _run
+    stub_R.sram_addr = _sram_addr
+    stub_R.arw_ok = lambda: True
+    stub_R.safe_gc = _safe_gc
+    stub_R.fb_start = _fb_start
+    stub_R.fb_stop = _fb_stop
+    stub_R.safe_r32 = lambda addr: _r32(None, addr - _arw_state["base"])
+    stub_R.safe_w32 = lambda addr, val: None
+    stub_R.safe_r8 = lambda addr: 0
+    stub_R.safe_w8 = lambda addr, val: None
+    stub_R.r32 = _r32
+    stub_R.w32 = _w32
+    stub_R._pk = lambda: None
+    stub_R._upk = lambda: None
+    stub_R._arw = stub._arw
+    stub_R._m = stub._m
+    stub_R._hdr = 0
+    stub_R._cba = 0x200F0000
+    stub_R._fb_state = _fb_state
+    stub_R.status = lambda: "v1 OK"
+    sys.modules["_R"] = stub_R
+    log.debug("Stub _R module registered (rEViVE emulation)")
+
 # ── Program discovery ──
 def discover_programs(search_dir=None):
     """Find rEVOluTion-compatible .py files."""
@@ -269,7 +296,7 @@ def discover_programs(search_dir=None):
         search_dir = os.path.dirname(os.path.abspath(__file__))
     log.info("Discovering programs in: %s", search_dir)
     programs = []
-    skip = {"run", "ti_draw", "ti_system", "ti_plotlib", "__init__"}
+    skip = {"run", "ti_draw", "ti_system", "ti_plotlib", "_r", "__init__"}
     py_files = sorted(glob.glob(os.path.join(search_dir, "*.py")))
     for filepath in py_files:
         basename = os.path.splitext(os.path.basename(filepath))[0]
