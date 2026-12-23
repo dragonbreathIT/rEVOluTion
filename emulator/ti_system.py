@@ -162,6 +162,20 @@ def recall_list(name):
         return list(storage[key])
     return None
 
+def store_real(name, value):
+    """Store a TI real variable (emulated via JSON storage)."""
+    storage = _load_storage()
+    storage["_real_" + str(name)] = float(value)
+    _save_storage()
+
+def recall_real(name):
+    """Recall a stored TI real variable."""
+    storage = _load_storage()
+    key = "_real_" + str(name)
+    if key in storage:
+        return float(storage[key])
+    return 0.0
+
 def eval_function(name, x):
     """Evaluate a calculator function (stub)."""
     return 0
