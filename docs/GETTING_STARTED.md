@@ -6,15 +6,15 @@ You should already have rEVOluTion installed — if not, do
 
 ## The fastest possible program
 
-A rEVOluTion program is just a Python file that imports `_R` (the rEViVE runtime).
+A rEVOluTion program is just a Python file that imports `RV` (the rEViVE runtime).
 Here's the simplest standalone version:
 
 ```python
-import _R
+import RV
 from ti_draw import clear, set_color, draw_text
 from ti_system import wait_key
 
-_R.boot()
+RV.boot()
 clear()
 set_color(0, 0, 0)
 draw_text(60, 100, "I made this!")
@@ -32,10 +32,10 @@ DESC = "My first program"                    # status bar text
 CODE = bytearray([0x55, 0x20, 0x70, 0x47])   # leave this exactly as-is
 
 def DRAW():
-    import _R
+    import RV
     from ti_draw import clear, set_color, draw_text
     from ti_system import wait_key
-    if not _R.boot(): return
+    if not RV.boot(): return
     clear()
     set_color(0, 0, 0)
     draw_text(60, 100, "I made this!")
@@ -44,8 +44,8 @@ def DRAW():
 
 Here's what each piece does:
 
-- **`import _R`** — loads the rEViVE runtime (the jailbreak engine).
-- **`_R.boot()`** — fires the exploit (3 retries). Returns True on success.
+- **`import RV`** — loads the rEViVE runtime (the jailbreak engine).
+- **`RV.boot()`** — fires the exploit (3 retries). Returns True on success.
 - **`NAME` / `CODE`** — only needed if you want the launcher to list your program.
   `CODE` is a tiny ARM stub; leave it as-is.
 - **`DRAW()`** — the launcher calls this when you pick your program from the menu.
@@ -56,7 +56,7 @@ Here's what each piece does:
 
 1. Save the file as a **single unused letter** — `C.py` works (A is the
    launcher; B, G, I are the examples).
-2. Send it with TI Connect Evo, exactly like you sent A.py and _R.py. Put it in
+2. Send it with TI Connect Evo, exactly like you sent A.py and RV.py. Put it in
    **Archive**.
 3. Run it directly (**[prgm] → Python App → C**), or boot rEVOluTion (run `A`)
    and select it from the menu. Press **2nd** in the menu to rescan after adding files.
