@@ -6,10 +6,10 @@
 
 rEVOluTion achieves native ARM Cortex-M33 code execution on the TI-84 Evo
 through a pure-Python exploit chain — no hardware mods, no USB exploits, no
-bootloader patches. It's a single Python program you run from the
-calculator's normal program menu.
+bootloader patches. Two Python files give you a launcher and a shared runtime
+that any program can use.
 
-**[⬇ Download A.py](https://raw.githubusercontent.com/dragonbreathIT/rEVOluTion/main/A.py)**
+**[⬇ Download rEVOluTion.zip](https://github.com/dragonbreathIT/rEVOluTion/raw/main/rEVOluTion.zip)**
  · [Install guide](docs/INSTALL.md)
  · [Write your first program](docs/GETTING_STARTED.md)
 
@@ -28,13 +28,13 @@ calculator's normal program menu.
 
 ## Install
 
-1. Download **A.py** (link above).
-2. Transfer it with **TI Connect Evo** (https://connectevo.ti.com/ticevo/en/).
+1. Download **rEVOluTion.zip** (link above) and extract it.
+2. Transfer **both `A.py` and `_R.py`** with **TI Connect Evo** (https://connectevo.ti.com/ticevo/en/). Put them in Archive.
 3. On the calc: **[prgm] → Python App → A → [enter]**.
 4. rEVOluTion boots, runs the exploit, and opens the program menu.
 5. Press **[clear]** to exit (framebuffer programs may need two presses).
 
-Full walkthrough with screenshots: **[docs/INSTALL.md](docs/INSTALL.md)**.
+Full walkthrough: **[docs/INSTALL.md](docs/INSTALL.md)**.
 
 ## Run a program
 
@@ -47,29 +47,46 @@ The menu lists every program in the calc's Archive. Select one and press
 
 ## Write your own
 
-A rEVOluTion program is a Python module with three attributes and a `DRAW()`
-entry point:
+Programs use `_R` (the rEViVE runtime) for jailbreak access. You can run standalone or through the launcher menu:
+
+### Standalone (recommended for new programs)
 
 ```python
-NAME = "My Program"                          # menu name (optional)
-DESC = "What it does"                         # menu description (optional)
-CODE = bytearray([0x55, 0x20, 0x70, 0x47])   # valid Thumb; required for discovery
+import _R
+from ti_draw import clear, draw_text, set_color
+from ti_system import wait_key
+
+if not _R.boot():
+    clear(); set_color(200,0,0); draw_text(10,80,"Boot failed"); wait_key()
+else:
+    clear(); set_color(0,0,0)
+    draw_text(10, 50, "Hello from rEVOluTion!")
+    wait_key()
+```
+
+Run directly: **[prgm] → Python App → your file → [enter]**. No launcher needed.
+
+### Launcher-compatible (shows in the rEVOluTion menu)
+
+Add `NAME`, `CODE`, and `DRAW()` so the launcher discovers your program:
+
+```python
+NAME = "My Program"
+CODE = bytearray([0x55, 0x20, 0x70, 0x47])   # leave as-is
 
 def DRAW():
+    import _R
     from ti_draw import clear, draw_text
     from ti_system import wait_key
+    if not _R.boot(): return
     clear()
     draw_text(10, 50, "Hello from rEVOluTion!")
     wait_key()
 ```
 
-- Save the file as a single unused letter (B–Z; A is the launcher) or with an
-  `EC` suffix, e.g. `GAMEEC.py`.
-- `CODE` must be `bytearray`/`bytes`, even length, ≥ 2 bytes, of valid ARM
-  Thumb. (The stub above is `movs r0,#85; bx lr` — it only needs to exist for
-  the launcher to list you.)
+Save as a single unused letter (B–Z; A is the launcher) or with an `EC` suffix.
 
-Start from **[TEMPLATE.py](../TEMPLATE.py)**, follow
+Start from **[TEMPLATE.py](TEMPLATE.py)**, follow
 **[docs/GETTING_STARTED.md](docs/GETTING_STARTED.md)**, and see
 **[docs/CREATEUI.md](docs/CREATEUI.md)** (drawing/UI API) and
 **[docs/FRAMEBUFFER.md](docs/FRAMEBUFFER.md)** (direct pixel control).
