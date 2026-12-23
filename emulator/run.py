@@ -6,10 +6,14 @@ Boots into the rEVOluTion launcher, discovers programs, runs them.
 Usage:
   python run.py                     Full simulation (boot into menu)
   python run.py --direct PROG.py    Run one program directly (no menu)
-  python run.py --no-sim PROG.py    Same as --direct
 
-Programs go in the same folder as run.py, or pass a path.
+Programs go in the same folder as run.py, or in examples/.
 Logs written to evo_emulator.log and console.
+
+Key codes (row*10 + col on physical keyboard):
+  Arrows: up=25, down=34, left=24, right=26
+  Enter=105, Clear=45, 2nd=21, Mode=22, Del=23
+  Numbers: 0=102, 1=92, 2=93, ... 9=74
 """
 import sys
 import os
@@ -238,17 +242,35 @@ def run_program_from_menu(prog):
         except SystemExit:
             log.info("  DRAW() exited via SystemExit")
         except Exception as e:
-            log.error("  DRAW() error: %s", e, exc_info=True)
-            # Show error on screen
+            import traceback
+            tb = traceback.format_exc()
+            log.error("  DRAW() error: %s\n%s", e, tb)
+            # Extract line number from traceback
+            lines = tb.strip().split("\n")
+            loc = ""
+            for line in lines:
+                if "line " in line and prog["path"] in line:
+                    loc = line.strip()
+                    break
+            # Show error on screen with line info
             ti_draw.clear()
             ti_draw.set_color(200, 0, 0)
-            ti_draw.draw_text(10, 50, "ERROR in " + name + ":")
+            ti_draw.draw_text(10, 40, "ERROR in " + name)
             ti_draw.set_color(0, 0, 0)
-            err_str = str(e)
-            # Word wrap error
-            for i in range(0, len(err_str), 40):
-                ti_draw.draw_text(10, 70 + (i // 40) * 16, err_str[i:i+40])
-            ti_draw.draw_text(10, 200, "Press any key...")
+            if loc:
+                # Show file and line number
+                for i in range(0, len(loc), 42):
+                    ti_draw.draw_text(10, 60 + (i // 42) * 14, loc[i:i+42])
+            # Show the actual error
+            ti_draw.set_color(180, 0, 0)
+            err_str = type(e).__name__ + ": " + str(e)
+            y = 90
+            for i in range(0, len(err_str), 42):
+                ti_draw.draw_text(10, y, err_str[i:i+42])
+                y += 14
+            ti_draw.set_color(100, 100, 100)
+            ti_draw.draw_text(10, 190, "See evo_emulator.log for full trace")
+            ti_draw.draw_text(10, 206, "Press any key...")
             import ti_system
             ti_system.wait_key()
     else:
@@ -268,24 +290,24 @@ def menu_loop(programs):
         log.debug("Key pressed: %d", k)
 
         if not programs:
-            if k == 22 or k == 9:  # mode or clear
+            if k == 22 or k == 45:  # mode or clear
                 log.info("Quit from empty menu")
                 return
             continue
 
-        if k == 4:  # down
+        if k == 34:  # down
             if sel < len(programs) - 1:
                 sel += 1
                 if sel >= top + PV:
                     top = sel - PV + 1
                 draw_menu(programs, sel, top)
-        elif k == 1:  # up
+        elif k == 25:  # up
             if sel > 0:
                 sel -= 1
                 if sel < top:
                     top = sel
                 draw_menu(programs, sel, top)
-        elif k == 5:  # enter
+        elif k == 105:  # enter
             log.info("Selected: %s", programs[sel]["name"])
             run_program_from_menu(programs[sel])
             # Return to menu after program exits
@@ -294,7 +316,7 @@ def menu_loop(programs):
         elif k == 22:  # mode = quit
             log.info("Quit via MODE key")
             return
-        elif k == 9:  # clear = quit
+        elif k == 45:  # clear = quit
             log.info("Quit via CLEAR key")
             return
 
