@@ -4,10 +4,13 @@ CODE=bytearray([0x55,0x20,0x70,0x47])
 
 def DRAW():
   import gc
+  import _R
   from ti_draw import draw_text,clear,set_color,draw_line
   from ti_system import wait_key
-  from A import sram_addr,arw_ok
-  from A import fb_start,fb_stop
+
+  if not _R.boot():
+    clear();set_color(200,0,0)
+    draw_text(10,80,"rEViVE boot failed");wait_key();return
 
   clear()
   set_color(0,0,0)
@@ -20,12 +23,12 @@ def DRAW():
   y=84
   # Demo: sram_addr
   buf=bytearray(16)
-  ba=sram_addr(buf)
+  ba=_R.sram_addr(buf)
   draw_text(10,y,"sram_addr: "+hex(ba))
   y+=16
 
   # Demo: arw_ok
-  ok=arw_ok()
+  ok=_R.arw_ok()
   draw_text(10,y,"ARW: "+("OK" if ok else "BAD"))
   y+=16
 
@@ -60,8 +63,8 @@ def DRAW():
       o=x*480+y*2
       fb[o]=c&0xFF;fb[o+1]=(c>>8)&0xFF
 
-  ba=fb_start(fb)
+  ba=_R.fb_start(fb)
   wait_key()
-  fb_stop()
+  _R.fb_stop()
   del fb
   gc.collect()
