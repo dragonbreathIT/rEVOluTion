@@ -18,7 +18,7 @@ Place your .py programs in the same folder as run.py or in `examples/`.
 
 ## Key Mapping
 
-Key codes use the calculator's physical layout: **row × 10 + column**.
+Key codes use the calculator's physical layout: **row x 10 + column**.
 
 | PC Key | Evo Key | Code |
 |--------|---------|------|
@@ -37,41 +37,62 @@ Key codes use the calculator's physical layout: **row × 10 + column**.
 
 ## What's Emulated
 
-- **ti_draw**: clear, draw_text, draw_line, draw_rect, fill_rect, draw_circle, fill_circle, draw_arc, fill_arc, set_color, set_pen
-- **ti_system**: wait_key, get_key, disp_at, disp_clr, store_list, recall_list
+- **ti_draw**: clear, draw_text, draw_line, draw_rect, fill_rect, draw_circle, fill_circle, draw_arc, fill_arc, set_color, set_pen, plot_xy
+- **ti_system**: wait_key, get_key, disp_at, disp_clr, disp_cursor, store_list, recall_list, store_real, recall_real
 - **ti_plotlib**: stub (imports work, functions are no-ops)
-- **Screen**: 320×240 at 2x scale (640×480 window), draw area is 210px tall
+- **_R (rEViVE)**: boot(), run(), sram_addr(), fb_start()/fb_stop(), safe_gc(), arw_ok(), safe_r32/w32/r8/w8(), VERSION, status()
+- **A module**: backward-compatible stubs (same API as _R, for older programs)
+- **Screen**: 320x240 at 2x scale (640x480 window), draw area is 210px tall
 - **Storage**: store_list/recall_list persist to .evo_storage.json
+- **Framebuffer**: RGB565 column-major rendering with centering, re-renders on sleep/get_key/wait_key
 
 ## What's NOT Emulated
 
-- Native ARM code execution (CODE payloads are skipped)
-- Direct framebuffer access (fb_start/fb_stop are stubs)
-- Arbitrary memory read/write
-- The jailbreak exploit itself
-- Programs that import jailbreak internals (sram_addr, _upk, etc.) will error
+- Native ARM code execution (CODE payloads and `_R.run()` are skipped)
+- Real SRAM addresses (`_R.sram_addr()` returns Python `id()`)
+- The jailbreak exploit itself (`_R.boot()` always returns True)
 
 This emulator is for testing DRAW functions, UI, and game logic before transferring to a real calculator.
 
 ## Important Notes
 
-- **GC is disabled** on the real calculator while your program runs. Call `gc.collect()` periodically in long-running programs to avoid memory errors.
+- **GC is disabled** by `_R.safe_gc()` and by the launcher before DRAW(). Call `gc.enable()` after `_R.safe_gc()` in long-running programs.
 - **fill_rect** works reliably in the emulator but is unreliable for white/erasing on the real calculator. Use `draw_line` loops for erasing.
 - **draw_text y** is the top-left corner of the text, not the baseline.
-
-## Logging
-
-Every key press, program load, and error is logged to `evo_emulator.log` with millisecond timestamps. Check it to debug issues.
+- **`random` module** works in the emulator (uses host Python) but may not exist on the real Evo. Use an LCG fallback for portability.
 
 ## Writing Programs
 
+### Standalone (recommended)
+
+```python
+import _R
+from ti_draw import clear, draw_text, set_color
+from ti_system import wait_key
+
+if not _R.boot():
+    print("Boot failed"); raise SystemExit
+
+clear()
+set_color(0, 0, 0)
+draw_text(10, 50, "Hello from the emulator!")
+wait_key()
+```
+
+### Launcher-compatible (shows in rEVOluTion menu)
+
 ```python
 NAME = "My Program"
-CODE = bytearray(b'\x00\xBF\x70\x47')  # required but skipped on PC
+CODE = bytearray([0x55, 0x20, 0x70, 0x47])
 
 def DRAW():
+    import gc; gc.enable()
+    import _R
     from ti_draw import clear, draw_text, set_color
     from ti_system import wait_key
+
+    if not _R.boot(): return
+
     clear()
     set_color(0, 0, 0)
     draw_text(10, 50, "Hello from the emulator!")
@@ -79,3 +100,7 @@ def DRAW():
 ```
 
 Save as a .py file in this folder. It will appear in the rEVOluTion menu automatically, or run directly with `python run.py --direct yourfile.py`.
+
+## Logging
+
+Every key press, program load, and error is logged to `evo_emulator.log` with millisecond timestamps. Check it to debug issues.
