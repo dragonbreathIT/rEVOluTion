@@ -26,7 +26,10 @@ def _get_surface():
     return _surface
 
 def _update():
-    pygame.display.flip()
+    try:
+        pygame.display.flip()
+    except pygame.error:
+        raise SystemExit(0)
 
 def _clamp_color(r, g, b):
     return (max(0, min(255, int(r))),
@@ -45,7 +48,8 @@ def clear():
 def draw_text(x, y, text):
     s = _get_surface()
     f = _font
-    rendered = f.render(str(text), True, _color)
+    # Anti-aliasing OFF to match calculator and avoid white-erase ghosts
+    rendered = f.render(str(text), False, _color)
     s.blit(rendered, (int(x), int(y)))
     _update()
 
