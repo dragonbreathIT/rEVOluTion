@@ -6,6 +6,8 @@
 
 rEVOluTion achieves native ARM Cortex-M33 code execution on the TI-84 Evo through a pure-Python exploit chain. It doesn't use hardware modification, USB exploits, or bootloader patches. It's just a Python program run from the calculator's normal program menu.
 
+_Looking to download? [Click here](https://raw.githubusercontent.com/dragonbreathIT/rEVOluTion/main/A.py)_
+
 ## What it does
 
 - **Arbitrary Read/Write** over the entire 1.5 MB SRAM address space
