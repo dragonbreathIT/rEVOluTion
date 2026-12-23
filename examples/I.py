@@ -4,22 +4,17 @@ CODE=bytearray([0x55,0x20,0x70,0x47])
 
 def DRAW():
   import gc
+  import _R
   from ti_draw import draw_text,clear,set_color,draw_line
   from ti_system import wait_key
-  from A import _arw,_pk,_upk,_m,_hdr,w32,r32,arw_ok
+
+  if not _R.boot():
+    clear();set_color(200,0,0)
+    draw_text(10,80,"rEViVE boot failed");wait_key();return
 
   def rd32(addr):
     """Read 32-bit from any address (not just SRAM)"""
-    base=addr&0xFFFF0000
-    off=addr&0xFFFF
-    _upk()
-    w32(_m,_hdr+12,base)
-    w32(_m,_hdr+8,0x10000)
-    v=r32(_arw,off)
-    w32(_m,_hdr+12,0x20000000)
-    w32(_m,_hdr+8,0x00100000)
-    _pk()
-    return v
+    return _R.safe_r32(addr)
 
   clear()
   set_color(0,0,0)
@@ -79,7 +74,7 @@ def DRAW():
     row("Max alloc","test failed",(200,40,40))
 
   # ARW
-  ok=arw_ok()
+  ok=_R.arw_ok()
   if ok:
     row("ARW","active",(0,140,0))
   else:
@@ -94,6 +89,9 @@ def DRAW():
       row("MPU","disabled",(120,120,120))
   except Exception as e:
     row("MPU",str(e)[:20],(200,40,40))
+
+  # rEViVE
+  row("rEViVE",_R.status())
 
   # Display
   row("Display","320x240 RGB565")
