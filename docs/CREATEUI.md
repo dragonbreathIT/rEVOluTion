@@ -462,7 +462,7 @@ else:
 
 ## UI Helper Functions
 
-These functions are defined in `A.py` (the launcher) and available to programs that are launched from the rEVOluTion menu. For standalone programs using `_R` directly, these are not available — use `ti_draw` and `ti_system` directly instead.
+These functions are defined in `A.py` (the launcher) and available to programs that are launched from the rEVOluTion menu. For standalone programs using `RV` directly, these are not available — use `ti_draw` and `ti_system` directly instead.
 
 ### Screen Setup
 
@@ -542,14 +542,14 @@ There are two ways to write a rEVOluTion program:
 
 ### Option 1: Standalone (recommended for new programs)
 
-Your program imports `_R` (the rEViVE runtime) directly, calls `_R.boot()` to fire the jailbreak, and runs on its own. No launcher needed.
+Your program imports `RV` (the rEViVE runtime) directly, calls `RV.boot()` to fire the jailbreak, and runs on its own. No launcher needed.
 
 ```python
-import _R
+import RV
 from ti_draw import clear, set_color, draw_text
 from ti_system import wait_key
 
-if not _R.boot():
+if not RV.boot():
     # boot failed — show error and exit
     clear(); set_color(200, 0, 0)
     draw_text(10, 80, "rEViVE boot failed")
@@ -573,13 +573,13 @@ CODE = bytearray([0x55, 0x20, 0x70, 0x47])  # leave as-is
 
 def DRAW():
     import gc
-    import _R
+    import RV
     gc.enable()  # GC is OFF when DRAW() is called from the launcher
 
     from ti_draw import clear, set_color, draw_text
     from ti_system import wait_key
 
-    if not _R.boot():
+    if not RV.boot():
         clear(); set_color(200, 0, 0)
         draw_text(10, 80, "rEViVE boot failed")
         wait_key(); return
@@ -602,22 +602,22 @@ def DRAW():
 | `DESC`    | `str`                 | Status bar description (optional) |
 | `DRAW`    | `function`            | Called by the launcher to run your program |
 
-### rEViVE API (`_R`)
+### rEViVE API (`RV`)
 
-`_R.py` is a shared module in the calculator's Archive. It contains the full jailbreak exploit and exposes:
+`RV.py` is a shared module in the calculator's Archive. It contains the full jailbreak exploit and exposes:
 
 | Function | Purpose |
 |----------|---------|
-| `_R.boot()` | Fire the jailbreak (3 retries). Returns `True`/`False` |
-| `_R.run(code)` | Execute ARM Thumb `bytearray` natively. Returns int result |
-| `_R.sram_addr(buf)` | Get the physical SRAM address of a `bytearray` |
-| `_R.fb_start(buf)` | Redirect display DMA to your framebuffer |
-| `_R.fb_stop()` | Restore normal display |
-| `_R.safe_gc()` | Garbage collect safely (parks ARW first) |
-| `_R.arw_ok()` | Health check on the exploit state |
-| `_R.safe_r32(addr)` | Read 32-bit value from any address |
-| `_R.safe_w32(addr, val)` | Write 32-bit value to any address |
-| `_R.VERSION` | ABI version number (currently 1) |
+| `RV.boot()` | Fire the jailbreak (3 retries). Returns `True`/`False` |
+| `RV.run(code)` | Execute ARM Thumb `bytearray` natively. Returns int result |
+| `RV.sram_addr(buf)` | Get the physical SRAM address of a `bytearray` |
+| `RV.fb_start(buf)` | Redirect display DMA to your framebuffer |
+| `RV.fb_stop()` | Restore normal display |
+| `RV.safe_gc()` | Garbage collect safely (parks ARW first) |
+| `RV.arw_ok()` | Health check on the exploit state |
+| `RV.safe_r32(addr)` | Read 32-bit value from any address |
+| `RV.safe_w32(addr, val)` | Write 32-bit value to any address |
+| `RV.VERSION` | ABI version number (currently 1) |
 
 ### Naming Convention
 
