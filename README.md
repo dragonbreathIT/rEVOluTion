@@ -152,7 +152,7 @@ Bug reports and feature requests go in [Issues](../../issues) — see
 
 ## Credits
 
-Built by Isaiah Tucker  
+Built by truechxrmeCD
 Thank you to TexasToast on Cemetech for the name idea  
 *Development of rEVOluTion assisted with Artificial Intelligence*
 
