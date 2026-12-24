@@ -475,7 +475,7 @@
     <div class="section-label">Install</div>
 
     <div class="options">
-      <div class="opt" data-url="https://github.com/truechxrmeCD/rEVOluTion/raw/main/rEVOluTion.zip" onclick="pick(this)">
+      <div class="opt" data-url="https://github.com/truechxrmeCD/rEVOluTion/raw/main/rEVOluTion.zip" data-fname="rEVOluTion.zip" onclick="pick(this)">
         <div class="dot"></div>
         <div class="opt-body">
           <div class="opt-name">Quick Start</div>
@@ -484,7 +484,7 @@
         <span class="opt-tag">recommended</span>
       </div>
 
-      <div class="opt" data-url="https://github.com/truechxrmeCD/rEVOluTion/raw/main/RV.py" onclick="pick(this)">
+      <div class="opt" data-url="https://github.com/truechxrmeCD/rEVOluTion/raw/main/RV.py" data-fname="RV.py" onclick="pick(this)">
         <div class="dot"></div>
         <div class="opt-body">
           <div class="opt-name">Runtime Only</div>
@@ -493,7 +493,7 @@
         <span class="opt-tag">rv.py</span>
       </div>
 
-      <div class="opt" data-url="https://github.com/truechxrmeCD/rEVOluTion/raw/main/emulator.zip" onclick="pick(this)">
+      <div class="opt" data-url="https://github.com/truechxrmeCD/rEVOluTion/raw/main/emulator.zip" data-fname="emulator.zip" onclick="pick(this)">
         <div class="dot"></div>
         <div class="opt-body">
           <div class="opt-name">PC Emulator</div>
@@ -580,17 +580,30 @@ function dl() {
   b.textContent = 'Downloading\u2026';
   b.className = 'btn done';
 
-  const a = document.createElement('a');
-  a.href = sel.getAttribute('data-url');
-  a.download = '';
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
+  const url = sel.getAttribute('data-url');
+  const fname = sel.getAttribute('data-fname');
 
-  setTimeout(() => {
-    b.textContent = 'Install';
-    b.className = 'btn go';
-  }, 2200);
+  fetch(url)
+    .then(r => r.blob())
+    .then(blob => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = fname;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(a.href);
+    })
+    .catch(() => {
+      // Fallback: direct link
+      window.open(url, '_blank');
+    })
+    .finally(() => {
+      setTimeout(() => {
+        b.textContent = 'Install';
+        b.className = 'btn go';
+      }, 2200);
+    });
 }
 
 // Fade-in on scroll
