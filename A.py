@@ -1,4 +1,4 @@
-# A.py - rEVOluTion, by Isaiah Tucker
+# A.py - rEVOluTion, by truechxrmeCD
 import gc,sys
 gc.collect()
 
