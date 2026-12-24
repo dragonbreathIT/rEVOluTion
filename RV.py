@@ -1,6 +1,6 @@
 # RV.py - rEViVE runtime module for the TI-84 Evo
 # Shared jailbreak + native code execution for standalone programs
-# by Isaiah Tucker
+# by truechxrmeCD
 import gc,sys
 gc.collect()
 
